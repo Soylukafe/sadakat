@@ -93,6 +93,31 @@ async function requestAdmin(action, fields) {
   return data;
 }
 
+// Türkçe Excel noktalı virgülle ayrılmış dosyayı doğrudan açar.
+function membersCsv(members) {
+  const cell = value => {
+    const text = String(value ?? '');
+    // Üyenin yazdığı ad Excel'de formül olarak çalışmasın.
+    return `"${(/^[=+\-@\t\r]/.test(text) ? `'${text}` : text).replaceAll('"', '""')}"`;
+  };
+  const rows = members.map(m => [m.username, m.full_name, m.points, m.created_at, m.id]);
+  return '\ufeff' + [['Kullanıcı adı', 'Ad soyad', 'Puan', 'Üyelik tarihi', 'Üye no'], ...rows]
+    .map(row => row.map(cell).join(';')).join('\r\n');
+}
+
+async function saveFile(file) {
+  // iPhone ve iPad'de dosya, paylaşma ekranından "Dosyalar"a kaydedilir.
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent) && navigator.canShare?.({ files: [file] })) {
+    await navigator.share({ files: [file] });
+    return;
+  }
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(file);
+  link.download = file.name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+}
+
 function showSignin(message = '') {
   workspace?.remove();
   workspace = undefined;
@@ -404,6 +429,31 @@ function showWorkspace(initialMembers) {
       if (view.isConnected && selection === selected) fail(pinStatus, error);
     } finally {
       resetPinButton.disabled = false;
+    }
+  });
+  const backupButton = $('#backup');
+  const backupStatus = $('#backup-status');
+  const lastBackup = localStorage.getItem('soylu_last_backup');
+  showStatus(backupStatus, lastBackup ? `Bu cihazda son yedek: ${lastBackup}` : 'Bu cihazda henüz yedek alınmadı.');
+  backupButton.addEventListener('click', async () => {
+    backupButton.disabled = true;
+    showStatus(backupStatus, 'Yedek hazırlanıyor…');
+    try {
+      const { members } = await api('list_members');
+      const now = new Date();
+      const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+      await saveFile(new File([membersCsv(members)], `soylu-kafe-yedek-${day}.csv`, { type: 'text/csv' }));
+      localStorage.setItem('soylu_last_backup', dateFormat.format(now));
+      // Supabase tek seferde en çok 1000 satır verir.
+      showStatus(backupStatus, members.length >= 1000
+        ? 'Dikkat: yalnızca ilk 1000 üye yedeklendi. Sistemin güncellenmesi gerekiyor.'
+        : `${members.length} üyenin yedeği hazırlandı.`);
+    } catch (error) {
+      if (!view.isConnected) return;
+      if (error.name === 'AbortError') showStatus(backupStatus, 'Yedek kaydedilmedi.');
+      else fail(backupStatus, error);
+    } finally {
+      backupButton.disabled = false;
     }
   });
   operation.addEventListener('change', () => { amountInput.value = ''; updatePointsForm(); });
