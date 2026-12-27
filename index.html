@@ -248,6 +248,7 @@ button {
 
 .history + .history { margin-top: 14px; }
 .history .muted { margin-bottom: 0; }
+.gifts { margin-top: 22px; }
 .rows { margin: 0; padding: 0; list-style: none; }
 .rows li { display: flex; justify-content: space-between; gap: 4px 14px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 14px; }
 .rows li:first-child { border-top: 0; }
@@ -340,6 +341,11 @@ button {
           <p class="muted">PIN'ini kimseyle paylaşma. Giriş için kullanıcı adın ve PIN'in yeterli.</p>
         </div>
         <div id="authMsg" class="notice hidden"></div>
+        <div class="history gifts hidden" id="giftsBox">
+          <h2>Kaç puana ne hediye?</h2>
+          <ul id="gifts" class="rows"></ul>
+          <p class="muted">Her 10 TL alışverişte 1 puan kazanırsın.</p>
+        </div>
       </section>
       <section id="member" class="hidden">
         <div class="top">
@@ -402,6 +408,13 @@ $("tabSignup").onclick=()=>{$("tabSignup").classList.add("active");$("tabLogin")
 $("signupBtn").onclick=async()=>{try{const d=await request({action:"signup",full_name:$("fullName").value,username:$("newUser").value,pin:$("newPin").value});token=d.token;localStorage.setItem("soylu_token",token);enter(d);}catch(e){message(e.message);}};
 $("loginBtn").onclick=async()=>{try{const d=await request({action:"login",username:$("loginUser").value,pin:$("loginPin").value});token=d.token;localStorage.setItem("soylu_token",token);enter(d);}catch(e){message(e.message);}};
 $("logout").onclick=async()=>{try{await request({action:"logout",token});}catch(e){}localStorage.removeItem("soylu_token");token="";$("member").classList.add("hidden");$("auth").classList.remove("hidden");};
+// Üye olmayanlar da hediyeleri görür; liste alınamazsa bölüm gizli kalır.
+(async()=>{try{
+ const r=await fetch(URL+"/rest/v1/rewards?select=name,points_cost&order=points_cost.asc,name.asc",{headers:{apikey:KEY}});
+ const gifts=r.ok?await r.json():[];
+ $("gifts").replaceChildren(...gifts.map(g=>row(g.name,"",g.points_cost+" puan")));
+ $("giftsBox").classList.toggle("hidden",!gifts.length);
+}catch(e){}})();
 // Ana ekrana ekleme: Android'de doğrudan sorar, iPhone'da yolu gösterir.
 let installPrompt;
 const installed=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
