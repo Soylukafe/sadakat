@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Soylu Kafe | Yönetici Paneli</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Playfair+Display:ital,wght@0,500;0,600;1,500&amp;display=swap">
+  <link rel="stylesheet" href="../admin/panel.css">
+  <script type="module" src="../admin/panel.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="wordmark" href="../" aria-label="Soylu Kafe sadakat programı">
+      <span class="monogram" aria-hidden="true">S</span>
+      <span>SOYLU <i>Kafe</i></span>
+    </a>
+    <a class="back-link" href="../">Sadakat uygulaması</a>
+  </header>
+
+  <main>
+    <section class="signin" aria-labelledby="panel-heading">
+      <div class="signin-intro">
+        <p>SADAKAT PROGRAMI</p>
+        <h1 id="panel-heading">Yönetici<br>Paneli</h1>
+        <div class="ornament" aria-hidden="true"><span></span></div>
+      </div>
+      <div class="signin-content">
+        <h2>Yönetici girişi</h2>
+        <p class="notice" id="connection-status" role="status">Yönetici oturumu kontrol ediliyor…</p>
+        <noscript><p class="notice">Yönetici panelini kullanmak için JavaScript’i etkinleştirin.</p></noscript>
+        <form id="admin-login" method="post">
+          <fieldset disabled>
+            <div class="field">
+              <label for="admin-email">E-posta</label>
+              <input id="admin-email" name="email" type="email" autocomplete="username" required>
+            </div>
+            <div class="field">
+              <label for="admin-password">Şifre</label>
+              <input id="admin-password" name="password" type="password" autocomplete="current-password" required>
+            </div>
+            <button type="submit">Giriş yap</button>
+          </fieldset>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <template id="admin-workspace">
+    <div class="workspace">
+      <div class="workspace-heading">
+        <h1>Yönetici Paneli</h1>
+        <button type="button" class="secondary" id="admin-logout">Çıkış</button>
+      </div>
+      <section class="panel" aria-labelledby="search-heading">
+        <h2 id="search-heading">Üyeler</h2>
+        <form method="post" role="search" class="search-form">
+          <div class="field">
+            <label for="member-query">Kullanıcı adı veya ad soyad</label>
+            <input id="member-query" name="query" type="search" maxlength="100">
+          </div>
+          <button type="submit">Ara / yenile</button>
+        </form>
+        <ul class="member-results" id="member-results" aria-label="Arama sonuçları" hidden></ul>
+        <p role="status" id="search-status" hidden></p>
+      </section>
+      <div class="member-workspace" hidden>
+        <section class="panel" aria-labelledby="member-heading">
+          <div class="member-heading">
+            <div>
+              <h2 id="member-heading" tabindex="-1"></h2>
+              <p class="muted" id="member-username"></p>
+            </div>
+            <div class="balance">
+              <span>Mevcut puan</span>
+              <strong id="member-points"></strong>
+            </div>
+          </div>
+          <form class="points-form" method="post" aria-label="Puan işlemi">
+            <div class="points-fields">
+              <div class="field">
+                <label for="points-action">İşlem</label>
+                <select id="points-action" name="operation">
+                  <option value="purchase">Alışveriş (TL yaz)</option>
+                  <option value="add">Puan ekle</option>
+                  <option value="subtract">Puan çıkar</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="points-amount" id="points-amount-label">Alışveriş tutarı (TL)</label>
+                <input id="points-amount" name="amount" type="number" min="1" step="1" required>
+              </div>
+            </div>
+            <div class="field">
+              <label for="points-note">Açıklama (isteğe bağlı)</label>
+              <textarea id="points-note" name="note" rows="2" maxlength="150"></textarea>
+            </div>
+            <p class="muted" id="points-preview" aria-live="polite"></p>
+            <button type="submit">Puan işlemini kaydet</button>
+            <p role="status" id="points-status" hidden></p>
+          </form>
+          <h3>Ödül kullandır</h3>
+          <ul class="history" id="redeem-list"></ul>
+        </section>
+        <section class="panel" aria-labelledby="history-heading">
+          <h2 id="history-heading">Puan geçmişi</h2>
+          <ul class="history" id="points-history" hidden></ul>
+          <p role="status" id="history-status" hidden></p>
+          <button type="button" class="secondary" id="history-more" hidden>Daha fazla göster</button>
+        </section>
+      </div>
+      <section class="panel rewards-panel" aria-labelledby="rewards-heading">
+        <h2 id="rewards-heading">Ödüller</h2>
+        <ul class="history" id="reward-list"></ul>
+        <form method="post" class="reward-form">
+          <div class="field">
+            <label for="reward-name">Ödül adı</label>
+            <input id="reward-name" name="name" minlength="2" maxlength="80" placeholder="Türk kahvesi" required>
+          </div>
+          <div class="field">
+            <label for="reward-cost">Gereken puan</label>
+            <input id="reward-cost" name="cost" type="number" min="1" max="100000" step="1" required>
+          </div>
+          <button type="submit">Ödül ekle</button>
+        </form>
+        <p role="status" id="reward-status" hidden></p>
+      </section>
+    </div>
+  </template>
+</body>
+</html>
