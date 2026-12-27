@@ -169,8 +169,9 @@ button:disabled { border-color: #d8c5a7; background: #e8d9c1; color: #695338; cu
 .balance strong { font: 600 29px/1.15 var(--serif); }
 .member-results, .history { margin: 16px 0 0; padding: 0; list-style: none; }
 .member-results li, .history li { padding-block: 10px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
-.member-results button { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 15px; width: 100%; text-align: left; }
-.member-results small, .history time { color: var(--muted); font-size: 13px; }
+.member-results button { display: grid; gap: 2px; width: 100%; text-align: left; }
+.member-results small { color: var(--ink); font-size: 15px; font-weight: 500; }
+.history time { color: var(--muted); font-size: 13px; }
 .history-entry-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 5px 14px; }
 .history-entry-heading strong { font-variant-numeric: tabular-nums; }
 .history li p { margin: 5px 0 0; color: var(--muted); }

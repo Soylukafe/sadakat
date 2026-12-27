@@ -257,7 +257,7 @@ function showWorkspace(initialMembers) {
       button.type = 'button';
       button.className = 'secondary';
       name.textContent = member.full_name || member.username;
-      username.textContent = `@${member.username}`;
+      username.textContent = `Kullanıcı adı: ${member.username}`;
       button.append(name, username);
       button.addEventListener('click', () => void selectMember(member));
       item.append(button);
@@ -330,7 +330,7 @@ function showWorkspace(initialMembers) {
     selection = selected;
     const memberHeading = $('#member-heading');
     memberHeading.textContent = member.full_name || member.username;
-    $('#member-username').textContent = `@${member.username}`;
+    $('#member-username').textContent = `Kullanıcı adı: ${member.username}`;
     pointsBalance.textContent = selected.balanceVerified ? numberFormat.format(member.points) : '—';
     pointsForm.reset();
     updatePointsForm();

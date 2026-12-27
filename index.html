@@ -236,6 +236,7 @@ button {
 }
 
 .balance span { display: block; margin-top: 7px; color: var(--gold); font-size: 11px; font-weight: 700; letter-spacing: .2em; }
+.username { margin: 4px 0 0; font-size: 15px; overflow-wrap: anywhere; }
 .earning-note { margin: 11px 0 18px; text-align: center; }
 
 .history {
@@ -338,6 +339,7 @@ button {
           <label>PIN</label>
           <input id="newPin" type="password" inputmode="numeric" maxlength="6" placeholder="4–6 haneli PIN">
           <button id="signupBtn">Üyeliğimi Oluştur</button>
+          <p class="muted"><strong>Kullanıcı adını unutma!</strong> Puanının eklenmesi için kasada onu söyleyeceksin.</p>
           <p class="muted">PIN'ini kimseyle paylaşma. Giriş için kullanıcı adın ve PIN'in yeterli.</p>
         </div>
         <div id="authMsg" class="notice hidden"></div>
@@ -352,6 +354,7 @@ button {
           <div>
             <div class="muted">MERHABA</div>
             <h2 id="name"></h2>
+            <p class="username">Kullanıcı adın: <strong id="username"></strong></p>
           </div>
           <button id="logout">Çıkış</button>
         </div>
@@ -402,7 +405,7 @@ function details(d){
  list.append(...history.map(h=>row(h.description||(h.amount>0?"Puan kazandın":"Puan kullandın"),new Date(h.created_at).toLocaleString("tr-TR",{dateStyle:"medium",timeStyle:"short"}),(h.amount>0?"+":"")+h.amount)));
  $("history").replaceChildren(list);
 }
-function enter(d){const m=d.member;details(d);$("auth").classList.add("hidden");$("member").classList.remove("hidden");$("name").textContent=m.full_name||m.username;$("points").textContent=m.points??0;$("authMsg").classList.add("hidden");$("loginPin").value=$("newPin").value="";}
+function enter(d){const m=d.member;details(d);$("auth").classList.add("hidden");$("member").classList.remove("hidden");$("name").textContent=m.full_name||m.username;$("username").textContent=m.username;$("points").textContent=m.points??0;$("authMsg").classList.add("hidden");$("loginPin").value=$("newPin").value="";}
 $("tabLogin").onclick=()=>{$("tabLogin").classList.add("active");$("tabSignup").classList.remove("active");$("login").classList.remove("hidden");$("signup").classList.add("hidden");$("authMsg").classList.add("hidden");};
 $("tabSignup").onclick=()=>{$("tabSignup").classList.add("active");$("tabLogin").classList.remove("active");$("signup").classList.remove("hidden");$("login").classList.add("hidden");$("authMsg").classList.add("hidden");};
 $("signupBtn").onclick=async()=>{try{const d=await request({action:"signup",full_name:$("fullName").value,username:$("newUser").value,pin:$("newPin").value});token=d.token;localStorage.setItem("soylu_token",token);enter(d);}catch(e){message(e.message);}};
