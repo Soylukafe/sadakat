@@ -159,6 +159,8 @@ function showWorkspace(initialMembers) {
   const pinStatus = $('#pin-status');
   const deleteButton = $('#delete-member');
   const deleteStatus = $('#delete-status');
+  const deleteConfirm = $('#delete-confirm');
+  const deletedStatus = $('#deleted-status');
   const operation = pointsForm.elements.operation;
   const amountInput = pointsForm.elements.amount;
 
@@ -346,6 +348,8 @@ function showWorkspace(initialMembers) {
     updatePointsForm();
     showStatus(pinStatus);
     showStatus(deleteStatus);
+    showStatus(deletedStatus);
+    askDelete(false);
     showStatus(pointsStatus, selected.balanceVerified ? '' : 'Güncel bakiyeyi görmek için üye listesini yenileyin.');
     memberView.hidden = false;
     syncButtons();
@@ -442,11 +446,25 @@ function showWorkspace(initialMembers) {
       resetPinButton.disabled = false;
     }
   });
-  deleteButton.addEventListener('click', async () => {
+  // Onay sayfanın içinde sorulur; tarayıcı pencereleri engellese de çalışır.
+  function askDelete(open) {
+    deleteConfirm.hidden = !open;
+    deleteButton.hidden = open;
+  }
+  deleteButton.addEventListener('click', () => {
+    if (!selection) return;
+    const { member } = selection;
+    $('#delete-question').textContent = `${member.full_name || member.username} (kullanıcı adı: ${member.username}) kalıcı olarak silinsin mi? Puanı ve geçmişi de silinir, geri alınamaz.`;
+    showStatus(deleteStatus);
+    askDelete(true);
+    $('#delete-no').focus();
+  });
+  $('#delete-no').addEventListener('click', () => askDelete(false));
+  $('#delete-yes').addEventListener('click', async () => {
     if (!selection || adjusting || searching) return;
+    askDelete(false);
     const { id, member } = selection;
     const name = member.full_name || member.username;
-    if (!confirm(`${name} (kullanıcı adı: ${member.username}) kalıcı olarak silinsin mi?\n\nPuanı ve geçmişi de silinir, geri alınamaz.`)) return;
     adjusting = true;
     syncButtons();
     showStatus(deleteStatus, 'Siliniyor…');
@@ -465,7 +483,8 @@ function showWorkspace(initialMembers) {
     memberView.hidden = true;
     searchForm.reset();
     searchForm.requestSubmit();
-    alert(`${name} silindi.`);
+    showStatus(deletedStatus, `${name} silindi.`);
+    deletedStatus.scrollIntoView({ block: 'center' });
   });
   const backupButton = $('#backup');
   const backupStatus = $('#backup-status');

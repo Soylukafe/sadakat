@@ -13,8 +13,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Playfair+Display:ital,wght@0,500;0,600;1,500&amp;display=swap">
-  <link rel="stylesheet" href="../admin/panel.css">
-  <script type="module" src="../admin/panel.js"></script>
+  <link rel="stylesheet" href="../admin/panel.css?v=2">
+  <script type="module" src="../admin/panel.js?v=2"></script>
 </head>
 <body>
   <header class="site-header">
@@ -68,6 +68,7 @@
           </div>
           <button type="submit">Ara / yenile</button>
         </form>
+        <p role="status" id="deleted-status" hidden></p>
         <ul class="member-results" id="member-results" aria-label="Arama sonuçları" hidden></ul>
         <p role="status" id="search-status" hidden></p>
       </section>
@@ -114,6 +115,11 @@
           <h3>Üyeliği sil</h3>
           <p class="muted">Üye, puanı ve geçmişi kalıcı olarak silinir.</p>
           <button type="button" class="secondary danger" id="delete-member">Üyeyi sil</button>
+          <div class="delete-confirm" id="delete-confirm" hidden>
+            <p id="delete-question"></p>
+            <button type="button" class="danger-fill" id="delete-yes">Evet, sil</button>
+            <button type="button" class="secondary" id="delete-no">Vazgeç</button>
+          </div>
           <p role="status" id="delete-status" hidden></p>
         </section>
         <section class="panel" aria-labelledby="history-heading">
