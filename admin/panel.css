@@ -198,3 +198,6 @@ h3 { margin: 22px 0 0; font: 600 20px/1.2 var(--serif); }
 @media (min-width: 680px) {
   .reward-form { grid-template-columns: 1fr 160px auto; align-items: end; }
 }
+
+#reset-pin { margin-top: 12px; }
+#pin-status { font-weight: 600; }

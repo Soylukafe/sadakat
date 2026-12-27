@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Soylu Kafe | Sadakat</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/simge-192.png">
+<link rel="apple-touch-icon" href="assets/simge-180.png">
+<meta name="apple-mobile-web-app-title" content="Soylu Kafe">
+<meta name="theme-color" content="#f8f4ec">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Playfair+Display:ital,wght@0,500;0,600;1,500&amp;display=swap">
@@ -251,6 +256,10 @@ button {
 
 .history h2 { margin-bottom: 7px; font-size: 23px; }
 
+.install { width: min(100%, 420px); margin: 14px auto 0; text-align: center; }
+.install button { margin: 0; border-color: #cdb995; background: var(--paper); color: var(--gold); }
+.install .muted { margin: 10px 0 0; }
+
 .foot {
   display: flex;
   align-items: center;
@@ -354,6 +363,10 @@ button {
       </section>
     </div>
   </div>
+  <div id="install" class="install hidden">
+    <button id="installBtn">Ana ekrana ekle</button>
+    <p id="installHint" class="muted hidden"></p>
+  </div>
   <p class="foot">Soylu Kafe • Sadakat Programı</p>
 </main>
 <script>
@@ -389,6 +402,18 @@ $("tabSignup").onclick=()=>{$("tabSignup").classList.add("active");$("tabLogin")
 $("signupBtn").onclick=async()=>{try{const d=await request({action:"signup",full_name:$("fullName").value,username:$("newUser").value,pin:$("newPin").value});token=d.token;localStorage.setItem("soylu_token",token);enter(d);}catch(e){message(e.message);}};
 $("loginBtn").onclick=async()=>{try{const d=await request({action:"login",username:$("loginUser").value,pin:$("loginPin").value});token=d.token;localStorage.setItem("soylu_token",token);enter(d);}catch(e){message(e.message);}};
 $("logout").onclick=async()=>{try{await request({action:"logout",token});}catch(e){}localStorage.removeItem("soylu_token");token="";$("member").classList.add("hidden");$("auth").classList.remove("hidden");};
+// Ana ekrana ekleme: Android'de doğrudan sorar, iPhone'da yolu gösterir.
+let installPrompt;
+const installed=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+const iphone=/iPhone|iPad|iPod/.test(navigator.userAgent);
+if(iphone&&!installed)$("install").classList.remove("hidden");
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;$("install").classList.remove("hidden");});
+addEventListener("appinstalled",()=>$("install").classList.add("hidden"));
+$("installBtn").onclick=()=>{
+ if(installPrompt){installPrompt.prompt();installPrompt=null;$("install").classList.add("hidden");return;}
+ $("installHint").textContent="Tarayıcının Paylaş düğmesine bas, sonra \"Ana Ekrana Ekle\" seçeneğini seç.";
+ $("installHint").classList.remove("hidden");
+};
 (async()=>{if(token){try{const d=await request({action:"me",token});enter(d);}catch(e){if(e.status===401||e.status===404){localStorage.removeItem("soylu_token");token="";}else message("Bağlantı kurulamadı. Sayfayı yenile.");}}})();
 </script>
 </body></html>

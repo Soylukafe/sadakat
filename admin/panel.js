@@ -123,6 +123,8 @@ function showWorkspace(initialMembers) {
   const rewardList = $('#reward-list');
   const rewardForm = $('.reward-form');
   const rewardStatus = $('#reward-status');
+  const resetPinButton = $('#reset-pin');
+  const pinStatus = $('#pin-status');
   const operation = pointsForm.elements.operation;
   const amountInput = pointsForm.elements.amount;
 
@@ -307,6 +309,7 @@ function showWorkspace(initialMembers) {
     pointsBalance.textContent = selected.balanceVerified ? numberFormat.format(member.points) : '—';
     pointsForm.reset();
     updatePointsForm();
+    showStatus(pinStatus);
     showStatus(pointsStatus, selected.balanceVerified ? '' : 'Güncel bakiyeyi görmek için üye listesini yenileyin.');
     memberView.hidden = false;
     syncButtons();
@@ -386,6 +389,22 @@ function showWorkspace(initialMembers) {
       amount: operation.value === 'subtract' ? -points : points,
       description: [label, note].filter(Boolean).join(' – ') || (operation.value === 'subtract' ? 'Puan düşüldü' : 'Puan eklendi'),
     }, operation.value === 'subtract' ? `${points} puan düşüldü.` : `${points} puan eklendi.`);
+  });
+  resetPinButton.addEventListener('click', async () => {
+    if (!selection) return;
+    const selected = selection;
+    const name = selected.member.full_name || selected.member.username;
+    if (!confirm(`${name} için yeni PIN verilsin mi? Eski PIN artık çalışmayacak.`)) return;
+    resetPinButton.disabled = true;
+    showStatus(pinStatus, 'Yeni PIN hazırlanıyor…');
+    try {
+      const { pin } = await api('reset_pin', { member_id: selected.id });
+      if (selection === selected) showStatus(pinStatus, `Yeni PIN: ${pin} (kullanıcı adı: ${selected.member.username}). Müşteriye şimdi söyleyin, bir daha gösterilmez.`);
+    } catch (error) {
+      if (view.isConnected && selection === selected) fail(pinStatus, error);
+    } finally {
+      resetPinButton.disabled = false;
+    }
   });
   operation.addEventListener('change', () => { amountInput.value = ''; updatePointsForm(); });
   amountInput.addEventListener('input', updatePointsForm);
