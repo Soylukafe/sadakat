@@ -87,6 +87,13 @@ async function requestAdmin(action, fields) {
     if (session) await post('/auth/v1/logout?scope=local', {}, session.access).catch(() => {});
     return {};
   }
+  if (action === 'delete_member') {
+    const { response, data } = await post('/rest/v1/rpc/admin_delete_member', { p_member_id: fields.member_id }, await currentToken());
+    if (response.status === 401) localStorage.removeItem(sessionKey);
+    if (response.ok && data === true) return {};
+    if (response.status === 404) throw failure('Üye silme özelliği henüz açılmadı. Supabase kodunu çalıştırın.', 404);
+    throw failure(data?.code === 'P0001' ? data.message : 'Üye silinemedi. Tekrar deneyin.', response.status);
+  }
   const { response, data } = await post('/functions/v1/soylu-admin', { action, ...fields }, await currentToken());
   if (response.status === 401 || response.status === 403) localStorage.removeItem(sessionKey);
   if (!response.ok || !data) throw failure(data?.error || 'Sunucuya şu anda ulaşılamıyor.', response.status);
@@ -150,6 +157,8 @@ function showWorkspace(initialMembers) {
   const rewardStatus = $('#reward-status');
   const resetPinButton = $('#reset-pin');
   const pinStatus = $('#pin-status');
+  const deleteButton = $('#delete-member');
+  const deleteStatus = $('#delete-status');
   const operation = pointsForm.elements.operation;
   const amountInput = pointsForm.elements.amount;
 
@@ -163,6 +172,7 @@ function showWorkspace(initialMembers) {
     searchButton.disabled = adjusting || searching;
     pointsButton.disabled = adjusting || searching || !selection?.balanceVerified;
     logoutButton.disabled = adjusting;
+    deleteButton.disabled = adjusting || searching;
     for (const button of searchResults.querySelectorAll('button')) button.disabled = adjusting || searching;
     for (const button of redeemList.querySelectorAll('button')) {
       button.disabled = adjusting || searching || !selection?.balanceVerified || selection.member.points < Number(button.dataset.cost);
@@ -335,6 +345,7 @@ function showWorkspace(initialMembers) {
     pointsForm.reset();
     updatePointsForm();
     showStatus(pinStatus);
+    showStatus(deleteStatus);
     showStatus(pointsStatus, selected.balanceVerified ? '' : 'Güncel bakiyeyi görmek için üye listesini yenileyin.');
     memberView.hidden = false;
     syncButtons();
@@ -430,6 +441,31 @@ function showWorkspace(initialMembers) {
     } finally {
       resetPinButton.disabled = false;
     }
+  });
+  deleteButton.addEventListener('click', async () => {
+    if (!selection || adjusting || searching) return;
+    const { id, member } = selection;
+    const name = member.full_name || member.username;
+    if (!confirm(`${name} (kullanıcı adı: ${member.username}) kalıcı olarak silinsin mi?\n\nPuanı ve geçmişi de silinir, geri alınamaz.`)) return;
+    adjusting = true;
+    syncButtons();
+    showStatus(deleteStatus, 'Siliniyor…');
+    let deleted = false;
+    try {
+      await api('delete_member', { member_id: id });
+      deleted = true;
+    } catch (error) {
+      if (view.isConnected) fail(deleteStatus, error);
+    } finally {
+      adjusting = false;
+      syncButtons();
+    }
+    if (!deleted || !view.isConnected) return;
+    selection = undefined;
+    memberView.hidden = true;
+    searchForm.reset();
+    searchForm.requestSubmit();
+    alert(`${name} silindi.`);
   });
   const backupButton = $('#backup');
   const backupStatus = $('#backup-status');
