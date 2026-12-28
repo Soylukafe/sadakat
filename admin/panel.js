@@ -150,6 +150,7 @@ function showWorkspace(initialMembers) {
   const historyStatus = $('#history-status');
   const historyMore = $('#history-more');
   const logoutButton = $('#admin-logout');
+  const refreshButton = $('#admin-refresh');
   const uncertainBalances = new Set();
   const redeemList = $('#redeem-list');
   const rewardList = $('#reward-list');
@@ -174,6 +175,7 @@ function showWorkspace(initialMembers) {
     searchButton.disabled = adjusting || searching;
     pointsButton.disabled = adjusting || searching || !selection?.balanceVerified;
     logoutButton.disabled = adjusting;
+    refreshButton.disabled = adjusting;
     deleteButton.disabled = adjusting || searching;
     for (const button of searchResults.querySelectorAll('button')) button.disabled = adjusting || searching;
     for (const button of redeemList.querySelectorAll('button')) {
@@ -529,6 +531,9 @@ function showWorkspace(initialMembers) {
       button.disabled = false;
     }
   });
+
+  // Ana ekrana eklenen uygulamada tarayıcının yenileme düğmesi yoktur.
+  refreshButton.addEventListener('click', () => location.reload());
 
   logoutButton.addEventListener('click', async () => {
     if (adjusting) return;

@@ -159,6 +159,7 @@ button:disabled { border-color: #d8c5a7; background: #e8d9c1; color: #695338; cu
 
 .workspace { display: grid; align-self: start; gap: 20px; }
 .workspace-heading, .member-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.heading-actions { display: flex; flex: none; gap: 8px; }
 .panel { min-width: 0; padding: clamp(18px, 4vw, 28px); border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
 .search-form, .points-fields { display: grid; gap: 12px; }
 .search-form { margin-top: 16px; }
