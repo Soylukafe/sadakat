@@ -149,6 +149,8 @@ function showWorkspace(initialMembers) {
   const searchResults = $('#member-results');
   const searchStatus = $('#search-status');
   const memberView = $('.member-workspace');
+  const memberList = $('.member-list');
+  const backButton = $('#member-back');
   const pointsForm = $('.points-form');
   const pointsButton = pointsForm.querySelector('button');
   const pointsStatus = $('#points-status');
@@ -178,7 +180,19 @@ function showWorkspace(initialMembers) {
   let searching = false;
   let rewards = [];
 
+  // Üye kartı açıkken liste gizlenir.
+  function showMember(open) {
+    memberView.hidden = backButton.hidden = !open;
+    memberList.hidden = open || !searchResults.children.length;
+  }
+
+  function closeMember() {
+    selection = undefined;
+    showMember(false);
+  }
+
   function syncButtons() {
+    backButton.disabled = adjusting;
     searchButton.disabled = adjusting || searching;
     pointsButton.disabled = adjusting || searching || !selection?.balanceVerified;
     logoutButton.disabled = adjusting;
@@ -285,8 +299,10 @@ function showWorkspace(initialMembers) {
       searchResults.append(item);
     }
     searchResults.hidden = !matches.length;
+    memberList.hidden = !matches.length;
     showStatus(searchStatus, matches.length ? `${matches.length} üye` : 'Görüntülenebilecek eşleşme bulunamadı.');
     syncButtons();
+    return matches;
   }
 
   function historyItem(entry) {
@@ -360,11 +376,18 @@ function showWorkspace(initialMembers) {
     showStatus(deletedStatus);
     askDelete(false);
     showStatus(pointsStatus, selected.balanceVerified ? '' : 'Güncel bakiyeyi görmek için üye listesini yenileyin.');
-    memberView.hidden = false;
+    showMember(true);
     syncButtons();
-    memberHeading.focus();
+    memberHeading.focus({ preventScroll: true });
+    backButton.scrollIntoView({ block: 'start' });
     await loadHistory(selected);
   }
+
+  backButton.addEventListener('click', () => {
+    if (adjusting) return;
+    closeMember();
+    memberList.scrollIntoView({ block: 'start' });
+  });
 
   historyMore.addEventListener('click', () => {
     if (selection?.nextOffset != null && !adjusting) void loadHistory(selection, selection.nextOffset);
@@ -376,6 +399,7 @@ function showWorkspace(initialMembers) {
     searching = true;
     syncButtons();
     showStatus(searchStatus, 'Üyeler aranıyor…');
+    let only;
 
     try {
       const nextQuery = searchForm.elements.query.value.trim();
@@ -383,15 +407,18 @@ function showWorkspace(initialMembers) {
       if (!view.isConnected) return;
       query = nextQuery;
       selection = undefined;
-      memberView.hidden = true;
+      closeMember();
       uncertainBalances.clear();
-      renderMembers(members);
+      const matches = renderMembers(members);
+      if (query && matches.length === 1) [only] = matches;
     } catch (error) {
       if (view.isConnected) fail(searchStatus, error);
     } finally {
       searching = false;
       syncButtons();
     }
+    // Aramada tek üye çıkarsa kartı hemen açılır.
+    if (only && view.isConnected) void selectMember(only);
   });
 
   async function changePoints(action, fields, done) {
@@ -489,7 +516,7 @@ function showWorkspace(initialMembers) {
     }
     if (!deleted || !view.isConnected) return;
     selection = undefined;
-    memberView.hidden = true;
+    closeMember();
     searchForm.reset();
     searchForm.requestSubmit();
     showStatus(deletedStatus, `${name} silindi.`);

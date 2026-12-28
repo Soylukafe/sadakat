@@ -13,8 +13,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Playfair+Display:ital,wght@0,500;0,600;1,500&amp;display=swap">
-  <link rel="stylesheet" href="../admin/panel.css?v=4">
-  <script type="module" src="../admin/panel.js?v=4"></script>
+  <link rel="stylesheet" href="../admin/panel.css?v=5">
+  <script type="module" src="../admin/panel.js?v=5"></script>
 </head>
 <body>
   <header class="site-header">
@@ -72,22 +72,9 @@
           <button type="submit">Ara / yenile</button>
         </form>
         <p role="status" id="deleted-status" hidden></p>
-        <ul class="member-results" id="member-results" aria-label="Arama sonuçları" hidden></ul>
         <p role="status" id="search-status" hidden></p>
       </section>
-      <section class="panel" aria-labelledby="announcement-heading">
-        <h2 id="announcement-heading">Duyuru</h2>
-        <p class="muted">Müşteri ekranında görünür.</p>
-        <form method="post" class="announcement-form">
-          <div class="field">
-            <label for="announcement-text">Duyuru metni</label>
-            <textarea id="announcement-text" name="text" rows="3" maxlength="200" placeholder="Salı günleri çift puan!" required></textarea>
-          </div>
-          <button type="submit">Yayınla</button>
-          <button type="button" class="secondary" id="announcement-remove">Duyuruyu kaldır</button>
-        </form>
-        <p role="status" id="announcement-status" hidden></p>
-      </section>
+      <button type="button" class="secondary" id="member-back" hidden>← Tüm üyeler</button>
       <div class="member-workspace" hidden>
         <section class="panel" aria-labelledby="member-heading">
           <div class="member-heading">
@@ -145,6 +132,22 @@
           <button type="button" class="secondary" id="history-more" hidden>Daha fazla göster</button>
         </section>
       </div>
+      <section class="panel member-list" aria-label="Üye listesi" hidden>
+        <ul class="member-results" id="member-results" aria-label="Arama sonuçları" hidden></ul>
+      </section>
+      <section class="panel" aria-labelledby="announcement-heading">
+        <h2 id="announcement-heading">Duyuru</h2>
+        <p class="muted">Müşteri ekranında görünür.</p>
+        <form method="post" class="announcement-form">
+          <div class="field">
+            <label for="announcement-text">Duyuru metni</label>
+            <textarea id="announcement-text" name="text" rows="3" maxlength="200" placeholder="Salı günleri çift puan!" required></textarea>
+          </div>
+          <button type="submit">Yayınla</button>
+          <button type="button" class="secondary" id="announcement-remove">Duyuruyu kaldır</button>
+        </form>
+        <p role="status" id="announcement-status" hidden></p>
+      </section>
       <section class="panel rewards-panel" aria-labelledby="rewards-heading">
         <h2 id="rewards-heading">Ödüller</h2>
         <ul class="history" id="reward-list"></ul>

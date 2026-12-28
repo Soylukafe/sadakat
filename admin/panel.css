@@ -169,6 +169,8 @@ button:disabled { border-color: #d8c5a7; background: #e8d9c1; color: #695338; cu
 .balance { flex: none; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--cream); color: var(--gold); text-align: center; }
 .balance span { display: block; font-size: 12px; }
 .balance strong { font: 600 29px/1.15 var(--serif); }
+.member-list .member-results { margin: 0; }
+.member-list li:first-child { border-top: 0; }
 .member-results, .history { margin: 16px 0 0; padding: 0; list-style: none; }
 .member-results li, .history li { padding-block: 10px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .member-results button { display: grid; gap: 2px; width: 100%; text-align: left; }
