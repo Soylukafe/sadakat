@@ -279,6 +279,10 @@ main:has(#member:not(.hidden)) > .links { display: none; }
 .announcement { margin-bottom: 22px; padding: 14px 16px; border: 1px solid #d9b978; border-radius: 12px; background: linear-gradient(135deg, #fff7e4, #f6e9cf); text-align: center; }
 .announcement b { display: block; color: var(--gold); font-size: 11px; letter-spacing: .2em; }
 .announcement p { margin: 6px 0 0; font: 600 18px/1.4 var(--serif); white-space: pre-line; overflow-wrap: anywhere; }
+.signup-notes { margin-top: 16px; padding: 14px 16px; border: 1px solid #d9b978; border-radius: 10px; background: #fff7e4; text-align: left; }
+.signup-notes b { color: var(--gold); font: 600 17px/1.2 var(--serif); }
+.signup-notes ul { margin: 8px 0 0; padding-left: 18px; font-size: 14px; line-height: 1.5; }
+.signup-notes li + li { margin-top: 6px; }
 .install { width: min(100%, 420px); margin: 14px auto 0; text-align: center; }
 .install button { margin: 0; border-color: #cdb995; background: var(--paper); color: var(--gold); }
 .install .muted { margin: 10px 0 0; }
@@ -350,7 +354,7 @@ main:has(#member:not(.hidden)) > .links { display: none; }
         <div id="login">
           <h2>Tekrar hoş geldin</h2>
           <label>Kullanıcı adı</label>
-          <input id="loginUser" autocomplete="username" placeholder="Kullanıcı adın">
+          <input id="loginUser" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Kullanıcı adın">
           <label>PIN</label>
           <input id="loginPin" type="password" inputmode="numeric" maxlength="6" placeholder="4–6 haneli PIN">
           <button id="loginBtn">Giriş Yap</button>
@@ -360,12 +364,18 @@ main:has(#member:not(.hidden)) > .links { display: none; }
           <label>Ad Soyad</label>
           <input id="fullName" autocomplete="name" placeholder="Adın ve soyadın">
           <label>Kullanıcı adı</label>
-          <input id="newUser" autocomplete="username" placeholder="3–24 karakter">
+          <input id="newUser" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="2–30 karakter">
           <label>PIN</label>
           <input id="newPin" type="password" inputmode="numeric" maxlength="6" placeholder="4–6 haneli PIN">
           <button id="signupBtn">Üyeliğimi Oluştur</button>
-          <p class="muted"><strong>Kullanıcı adını unutma!</strong> Puanının eklenmesi için kasada onu söyleyeceksin.</p>
-          <p class="muted">PIN'ini kimseyle paylaşma. Giriş için kullanıcı adın ve PIN'in yeterli.</p>
+          <div class="signup-notes">
+            <b>Unutma</b>
+            <ul>
+              <li><strong>Kullanıcı adını aklında tut.</strong> Puan için kasada onu söyleyeceksin.</li>
+              <li><strong>PIN'ini kimseyle paylaşma.</strong></li>
+              <li>PIN'ini unutursan kasadan yenisini isteyebilirsin.</li>
+            </ul>
+          </div>
         </div>
         <div id="authMsg" class="notice hidden"></div>
         <div class="history gifts hidden" id="giftsBox">
