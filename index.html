@@ -256,6 +256,11 @@ button {
 .rows strong { flex: none; color: var(--gold); }
 .rows small { display: block; color: var(--muted); }
 
+.rows li.reward { flex-wrap: wrap; }
+.progress { flex-basis: 100%; height: 10px; margin-top: 3px; overflow: hidden; border-radius: 6px; background: #eadfca; }
+.progress span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #b08a4e, var(--gold)); }
+.rows li.ready small { color: #395331; font-weight: 700; }
+.ready .progress span { background: #6f8a58; }
 .history h2 { margin-bottom: 7px; font-size: 23px; }
 
 .links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
@@ -442,10 +447,17 @@ function row(title,detail,value){
  if(detail){const s=document.createElement("small");s.textContent=detail;left.append(s);}
  li.append(left,right);return li;
 }
+function rewardRow(r,points){
+ const ready=points>=r.points_cost,li=row(r.name,ready?"Kullanabilirsin":(r.points_cost-points)+" puan kaldı",r.points_cost+" puan");
+ const bar=document.createElement("div"),fill=document.createElement("span");
+ li.className="reward"+(ready?" ready":"");bar.className="progress";bar.setAttribute("aria-hidden","true");
+ fill.style.width=Math.min(100,Math.max(0,points/r.points_cost*100))+"%";
+ bar.append(fill);li.append(bar);return li;
+}
 function details(d){
  const points=d.member.points??0,rewards=d.rewards||[],history=d.history||[];
  $("rewardsBox").classList.toggle("hidden",!rewards.length);
- $("rewards").replaceChildren(...rewards.map(r=>row(r.name,points>=r.points_cost?"Kullanabilirsin":(r.points_cost-points)+" puan kaldı",r.points_cost+" puan")));
+ $("rewards").replaceChildren(...rewards.map(r=>rewardRow(r,points)));
  if(!history.length){$("history").textContent="Henüz puan hareketin bulunmuyor.";return;}
  const list=document.createElement("ul");list.className="rows";
  list.append(...history.map(h=>row(h.description||(h.amount>0?"Puan kazandın":"Puan kullandın"),new Date(h.created_at).toLocaleString("tr-TR",{dateStyle:"medium",timeStyle:"short"}),(h.amount>0?"+":"")+h.amount)));
