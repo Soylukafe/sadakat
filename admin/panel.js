@@ -94,6 +94,13 @@ async function requestAdmin(action, fields) {
     if (response.status === 404) throw failure('Üye silme özelliği henüz açılmadı. Supabase kodunu çalıştırın.', 404);
     throw failure(data?.code === 'P0001' ? data.message : 'Üye silinemedi. Tekrar deneyin.', response.status);
   }
+  if (action === 'get_announcement' || action === 'set_announcement') {
+    const { response, data } = await post(`/rest/v1/rpc/${action}`, fields, await currentToken());
+    if (response.status === 401) localStorage.removeItem(sessionKey);
+    if (response.status === 404) throw failure('Duyuru özelliği henüz açılmadı. Supabase kodunu çalıştırın.', 404);
+    if (!response.ok) throw failure(data?.code === 'P0001' ? data.message : 'Duyuru işlemi yapılamadı. Tekrar deneyin.', response.status);
+    return { text: data || '' };
+  }
   const { response, data } = await post('/functions/v1/soylu-admin', { action, ...fields }, await currentToken());
   if (response.status === 401 || response.status === 403) localStorage.removeItem(sessionKey);
   if (!response.ok || !data) throw failure(data?.error || 'Sunucuya şu anda ulaşılamıyor.', response.status);
@@ -513,6 +520,30 @@ function showWorkspace(initialMembers) {
       backupButton.disabled = false;
     }
   });
+  const announcementForm = $('.announcement-form');
+  const announcementStatus = $('#announcement-status');
+  const announcementButtons = announcementForm.querySelectorAll('button');
+
+  async function announcement(action, fields, done) {
+    for (const button of announcementButtons) button.disabled = true;
+    try {
+      const { text } = await api(action, fields);
+      if (!view.isConnected) return;
+      announcementForm.elements.text.value = text;
+      showStatus(announcementStatus, done);
+    } catch (error) {
+      if (view.isConnected) fail(announcementStatus, error);
+    } finally {
+      for (const button of announcementButtons) button.disabled = false;
+    }
+  }
+
+  announcementForm.addEventListener('submit', event => {
+    event.preventDefault();
+    void announcement('set_announcement', { p_text: announcementForm.elements.text.value }, 'Duyuru yayınlandı.');
+  });
+  $('#announcement-remove').addEventListener('click', () => void announcement('set_announcement', { p_text: '' }, 'Duyuru kaldırıldı.'));
+
   operation.addEventListener('change', () => { amountInput.value = ''; updatePointsForm(); });
   amountInput.addEventListener('input', updatePointsForm);
 
@@ -553,6 +584,7 @@ function showWorkspace(initialMembers) {
   renderMembers(initialMembers);
   updatePointsForm();
   void loadRewards();
+  void announcement('get_announcement', {}, '');
   $('#member-query').focus();
 }
 

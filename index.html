@@ -268,6 +268,9 @@ button {
 .links small { color: var(--muted); font-size: 12px; }
 #member .links { margin: 0 0 18px; }
 main:has(#member:not(.hidden)) > .links { display: none; }
+.announcement { margin-bottom: 22px; padding: 14px 16px; border: 1px solid #d9b978; border-radius: 12px; background: linear-gradient(135deg, #fff7e4, #f6e9cf); text-align: center; }
+.announcement b { display: block; color: var(--gold); font-size: 11px; letter-spacing: .2em; }
+.announcement p { margin: 6px 0 0; font: 600 18px/1.4 var(--serif); white-space: pre-line; overflow-wrap: anywhere; }
 .install { width: min(100%, 420px); margin: 14px auto 0; text-align: center; }
 .install button { margin: 0; border-color: #cdb995; background: var(--paper); color: var(--gold); }
 .install .muted { margin: 10px 0 0; }
@@ -327,6 +330,10 @@ main:has(#member:not(.hidden)) > .links { display: none; }
       </div>
     </header>
     <div class="content">
+      <aside id="announcement" class="announcement hidden">
+        <b>DUYURU</b>
+        <p id="announcementText"></p>
+      </aside>
       <section id="auth">
         <div class="tabs">
           <button id="tabLogin" class="active">Giriş Yap</button>
@@ -414,6 +421,15 @@ const KEY="sb_publishable_Cd3NFMDCIB1r5ZTkr9jzsw_4jqCrHuM";
 const FN=URL+"/functions/v1/soylu-auth";
 const $=id=>document.getElementById(id);
 let token=localStorage.getItem("soylu_token")||"";
+async function loadAnnouncement(){
+ try{
+  const r=await fetch(URL+"/rest/v1/rpc/get_announcement",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","apikey":KEY},body:"{}"});
+  const t=r.ok?await r.json():"";
+  $("announcementText").textContent=t||"";
+  $("announcement").classList.toggle("hidden",!t);
+ }catch(e){}
+}
+loadAnnouncement();
 function message(t,ok=false){$("authMsg").textContent=t;$("authMsg").className="notice"+(ok?" success":"");}
 async function request(data){
  const r=await fetch(FN,{method:"POST",headers:{"Content-Type":"application/json","apikey":KEY},body:JSON.stringify(data)});
