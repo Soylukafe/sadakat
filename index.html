@@ -261,6 +261,8 @@ button {
 .progress span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #b08a4e, var(--gold)); }
 .rows li.ready small { color: #395331; font-weight: 700; }
 .ready .progress span { background: #6f8a58; }
+.history .more { min-height: 44px; margin-top: 10px; border-color: #cdb995; background: var(--paper); color: var(--gold); }
+.history .more:hover { background: #eee3d0; color: var(--ink); }
 .history h2 { margin-bottom: 7px; font-size: 23px; }
 
 .links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
@@ -392,14 +394,14 @@ main:has(#member:not(.hidden)) > .links { display: none; }
       <b>Instagram</b><small>@soylukafe</small>
     </a>
   </nav>
+        <div class="history">
+          <h2>Puan geçmişi</h2>
+          <div id="history" class="muted">Henüz puan hareketin bulunmuyor.</div>
+        </div>
         <div class="history" id="rewardsBox">
           <h2>Ödüller</h2>
           <ul id="rewards" class="rows"></ul>
           <p class="muted">Ödülünü kullanmak için kasaya söylemen yeterli.</p>
-        </div>
-        <div class="history">
-          <h2>Puan geçmişi</h2>
-          <div id="history" class="muted">Henüz puan hareketin bulunmuyor.</div>
         </div>
       </section>
     </div>
@@ -462,6 +464,14 @@ function details(d){
  const list=document.createElement("ul");list.className="rows";
  list.append(...history.map(h=>row(h.description||(h.amount>0?"Puan kazandın":"Puan kullandın"),new Date(h.created_at).toLocaleString("tr-TR",{dateStyle:"medium",timeStyle:"short"}),(h.amount>0?"+":"")+h.amount)));
  $("history").replaceChildren(list);
+ if(history.length>2){
+  // Geçmiş uzayınca ödüller aşağıda kalmasın.
+  const rows=[...list.children],more=document.createElement("button");
+  const show=all=>{rows.forEach((li,i)=>li.classList.toggle("hidden",!all&&i>1));more.textContent=all?"Daha az göster":"Tümünü göster";more.setAttribute("aria-expanded",all);};
+  more.type="button";more.className="more";
+  more.onclick=()=>show(more.getAttribute("aria-expanded")!=="true");
+  show(false);$("history").append(more);
+ }
 }
 function enter(d){const m=d.member;details(d);$("auth").classList.add("hidden");$("member").classList.remove("hidden");$("name").textContent=m.full_name||m.username;$("username").textContent=m.username;$("points").textContent=m.points??0;$("authMsg").classList.add("hidden");$("loginPin").value=$("newPin").value="";}
 $("tabLogin").onclick=()=>{$("tabLogin").classList.add("active");$("tabSignup").classList.remove("active");$("login").classList.remove("hidden");$("signup").classList.add("hidden");$("authMsg").classList.add("hidden");};
