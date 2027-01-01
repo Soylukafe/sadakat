@@ -150,7 +150,10 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
     }
     const picks = order.items.map(item => ({ item, qty: 0 }));
     const summary = el('p');
-    const confirm = button('', () => {}, '');
+    const confirm = button('', () => {}, 'pay');
+    const amount = el('strong');
+    const running = el('div', { className: 'running' }, el('span', { textContent: 'Bu kişinin hesabı' }), amount);
+    running.setAttribute('aria-live', 'polite');
     const member = () => {
       const typed = name.value.trim().toLocaleLowerCase('tr-TR');
       return typed ? members.find(m => m.username.toLocaleLowerCase('tr-TR') === typed) : undefined;
@@ -163,6 +166,7 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
       summary.textContent = !addPoints ? '' : found
         ? `${found.full_name || found.username} üyesine ${points} puan eklenecek.`
         : name.value.trim() ? 'Bu kullanıcı adıyla üye yok, puan eklenmeyecek.' : '';
+      amount.textContent = money(sum);
       confirm.textContent = `${money(sum)} alındı`;
       confirm.disabled = busy || !sum;
     };
@@ -215,7 +219,7 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
       });
     };
     update();
-    box.append(summary, confirm, button('Vazgeç', () => { closing = false; render(); }));
+    box.append(running, summary, confirm, button('Vazgeç', () => { closing = false; render(); }));
     return box;
   }
 
