@@ -125,7 +125,8 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
 
     const head = el('div', { className: 'order-head' },
       button('←', () => { table = undefined; say(); render(); }),
-      el('h3', { textContent: `${table.name} · ${money(sum)}` }));
+      el('h3', { textContent: table.name }),
+      el('strong', { className: 'order-total', textContent: money(sum) }));
     let pay = [];
     if (sum && !closing) {
       const node = button(pending ? 'Kaydediliyor…' : 'Hesap al', () => { closing = true; render(); }, 'pay');
