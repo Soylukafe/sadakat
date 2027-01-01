@@ -18,6 +18,9 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
   let members = [];
   let busy = false;
   let closing = false;
+  let pending = 0; // sunucuya henüz işlenmemiş dokunuşlar
+  let version = 0;
+  let queue = Promise.resolve();
 
   const status = el('p', { className: 'notice', hidden: true });
   status.setAttribute('role', 'status');
@@ -31,8 +34,12 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
     el('button', { type: 'button', textContent, onclick, className, disabled: busy });
 
   async function refresh() {
+    const seen = version;
     try {
-      state = await api('adisyon_state');
+      const next = await api('adisyon_state');
+      // Bu arada yeni dokunuş olduysa eski cevap ekrandakini ezmesin.
+      if (pending || seen !== version) return;
+      state = next;
       if (root.isConnected) render();
     } catch (error) {
       if (!root.isConnected) return;
@@ -56,6 +63,25 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
     if (root.isConnected) await refresh();
   }
 
+  // Ekran hemen güncellenir; kayıt arkadan sırayla gönderilir.
+  function change(product, delta) {
+    let order = orderFor(table.code);
+    if (!order) state.orders.push(order = { table: table.code, items: [] });
+    let item = order.items.find(i => i.menu_id === product.menu_id && Number(i.price) === Number(product.price));
+    if (!item) order.items.push(item = { ...product, qty: 0 });
+    item.qty += delta;
+    order.items = order.items.filter(i => i.qty > 0);
+    const p_table = table.code;
+    pending++;
+    version++;
+    say();
+    render();
+    queue = queue
+      .then(() => api('adisyon_change', { p_table, p_menu: product.menu_id, p_delta: delta, ...(delta < 0 || product.fixed ? { p_price: product.price } : {}) }))
+      .catch(error => { say(error.message); onError(error); })
+      .then(() => { if (!--pending && root.isConnected) return refresh(); });
+  }
+
   function renderTables() {
     const tableButton = t => {
       const sum = total(orderFor(t.code));
@@ -73,15 +99,14 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
     const order = orderFor(table.code);
     const sum = total(order);
     const lines = (order?.items || []).map(item => {
-      const change = delta => act(() => api('adisyon_change', {
-        p_table: table.code, p_menu: item.menu_id, p_delta: delta, p_price: item.price,
-      }));
-      const plus = button('+', () => change(1));
+      const product = { menu_id: item.menu_id, name: item.name, price: item.price, fixed: true };
+      const plus = button('+', () => change(product, 1));
       // Menüden kalkan veya fiyatı değişen satıra ekleme yapılmaz.
       plus.disabled = busy || !state.menu.some(m => m.id === item.menu_id && Number(m.price) === Number(item.price));
       return el('li', { className: 'reward-row' },
-        el('span', { textContent: `${item.qty} × ${item.name}` }, el('small', { textContent: money(item.price * item.qty) })),
-        el('span', { className: 'qty' }, button('−', () => change(-1)), plus));
+        el('span', { className: 'line-name', textContent: item.name }, el('small', { textContent: money(item.price * item.qty) })),
+        el('span', { className: 'qty' }, button('−', () => change(product, -1)),
+          el('strong', { className: 'count', textContent: item.qty }), plus));
     });
 
     // Sekmeyle kategori seçilir; ürünler büyük düğmelerde, dokunuldukça eklenir.
@@ -91,7 +116,7 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
       button(name, () => { category = name; render(); }, name === category ? '' : 'secondary')));
     const products = el('div', { className: 'products' }, ...state.menu.filter(m => m.category === category).map(m => {
       const count = (order?.items || []).filter(i => i.menu_id === m.id).reduce((n, i) => n + i.qty, 0);
-      const node = button('', () => act(() => api('adisyon_change', { p_table: table.code, p_menu: m.id, p_delta: 1 })),
+      const node = button('', () => change({ menu_id: m.id, name: m.name, price: m.price }, 1),
         count ? 'secondary chosen' : 'secondary');
       node.append(el('span', { textContent: m.name }), el('small', { textContent: money(m.price) }));
       if (count) node.append(el('b', { textContent: count }));
@@ -101,10 +126,15 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
     const head = el('div', { className: 'order-head' },
       button('←', () => { table = undefined; say(); render(); }),
       el('h3', { textContent: `${table.name} · ${money(sum)}` }));
-    if (sum && !closing) head.append(button('Hesap al', () => { closing = true; render(); }, ''));
+    let pay = [];
+    if (sum && !closing) {
+      const node = button(pending ? 'Kaydediliyor…' : 'Hesap al', () => { closing = true; render(); }, 'pay');
+      node.disabled = busy || pending > 0;
+      pay = [node];
+    }
     const list = el('ul', { className: 'history' },
       ...(lines.length ? lines : [el('li', { className: 'muted', textContent: 'Henüz ürün yok.' })]));
-    detail.replaceChildren(head, ...(closing && sum ? [closeBox(order)] : [tabs, products, list]));
+    detail.replaceChildren(head, ...(closing && sum ? [closeBox(order)] : [tabs, products, list, ...pay]));
   }
 
   function closeBox(order) {
@@ -118,7 +148,7 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
       name.setAttribute('list', list.id);
       box.append(list);
     }
-    const picks = order.items.map(item => ({ item, qty: item.qty }));
+    const picks = order.items.map(item => ({ item, qty: 0 }));
     const summary = el('p');
     const confirm = button('', () => {}, '');
     const member = () => {
@@ -136,17 +166,32 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
       confirm.textContent = `${money(sum)} alındı`;
       confirm.disabled = busy || !sum;
     };
-    for (const pick of picks) {
-      const count = el('span');
+    // Ürüne her dokunuşta bir tanesi bu kişinin hesabına geçer ve toplanır.
+    const rows = picks.map(pick => {
+      const label = el('span', { textContent: pick.item.name });
+      const info = el('small');
+      const add = button('', () => step(1), 'secondary take');
+      const undo = button('Geri al', () => step(-1));
+      add.append(label, info);
+      const draw = () => {
+        info.textContent = `Kalan ${pick.item.qty - pick.qty} · Alınan ${pick.qty}`;
+        add.classList.toggle('chosen', pick.qty > 0);
+        add.disabled = busy || pick.qty >= pick.item.qty;
+        undo.disabled = busy || !pick.qty;
+      };
       const step = delta => {
         pick.qty = Math.min(pick.item.qty, Math.max(0, pick.qty + delta));
-        count.textContent = `${pick.qty} / ${pick.item.qty} × ${pick.item.name}`;
+        draw();
         update();
       };
-      box.append(el('div', { className: 'reward-row pick' }, count,
-        el('span', { className: 'qty' }, button('−', () => step(-1)), button('+', () => step(1)))));
-      step(0);
-    }
+      box.append(el('div', { className: 'reward-row pick' }, add, undo));
+      return { pick, draw };
+    });
+    rows.forEach(r => r.draw());
+    box.append(button('Tümünü seç', () => {
+      rows.forEach(r => { r.pick.qty = r.pick.item.qty; r.draw(); });
+      update();
+    }));
     name.oninput = update;
     confirm.onclick = () => {
       const found = member();
@@ -218,6 +263,6 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
   // Diğer cihazdaki siparişler görünsün. Hesap kapatılırken ekran yenilenmez.
   const timer = setInterval(() => {
     if (!root.isConnected) return clearInterval(timer);
-    if (!busy && !closing && !document.hidden) void refresh();
+    if (!busy && !pending && !closing && !document.hidden) void refresh();
   }, 7000);
 }

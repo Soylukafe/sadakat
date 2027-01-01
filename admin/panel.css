@@ -230,3 +230,8 @@ summary { padding-block: 12px; font-weight: 700; cursor: pointer; }
 .check { display: flex; align-items: center; gap: 8px; }
 .check input { width: auto; min-height: 0; }
 .pick { flex-basis: 100%; }
+.count { align-self: center; min-width: 26px; font-size: 20px; text-align: center; }
+button.pay { width: 100%; min-height: 64px; margin-top: 12px; font-size: 20px; }
+.pick .take { flex: 1; display: grid; gap: 2px; min-height: 60px; text-align: left; font-size: 16px; }
+.take small { color: inherit; }
+.take.chosen { border-width: 2px; background: #f8efe0; }
