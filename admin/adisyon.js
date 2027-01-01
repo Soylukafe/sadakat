@@ -209,7 +209,9 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
       const tableName = table.name;
       void act(async () => {
         await api('adisyon_pay', { p_order: order.id, p_items: items, p_payer: found?.username || payer });
-        closing = false;
+        // Ödenmeyen ürün kaldıysa hesap ekranında kal; hepsi ödendiyse masalara dön.
+        closing = picks.some(p => p.qty < p.item.qty);
+        if (!closing) table = undefined;
         const done = `${tableName}: ${money(sum)} alındı.`;
         if (!found || !addPoints || !points) return say(done);
         const who = found.full_name || found.username;
