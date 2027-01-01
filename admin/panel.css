@@ -240,3 +240,16 @@ button.pay { width: 100%; min-height: 64px; margin-top: 12px; font-size: 20px; }
 .running strong { font: 700 48px/1.15 var(--serif); color: var(--gold); }
 .order-total { flex: none; font: 700 38px/1.1 var(--serif); color: var(--ink); white-space: nowrap; }
 .order-total { padding: 6px 14px; border: 2px solid var(--gold); border-radius: 10px; background: var(--cream); color: var(--gold); }
+@media (max-width: 500px) {
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+  .tabs button { min-height: 50px; line-height: 1.25; }
+  .products { grid-template-columns: 1fr 1fr; gap: 14px 12px; margin: 22px 0; }
+  .products button { min-height: 88px; font-size: 16px; }
+  .products small { font-size: 14px; }
+  .history li.reward-row { padding-block: 16px; }
+  .line-name { min-width: 0; font-size: 17px; font-weight: 600; }
+  .history .qty { flex: none; gap: 10px; }
+  .order-head { margin-top: 18px; }
+  .order-total { font-size: 32px; }
+  .close-box { gap: 16px; }
+}
