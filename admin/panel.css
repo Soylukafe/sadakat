@@ -261,3 +261,14 @@ button.pay { width: 100%; min-height: 64px; margin-top: 12px; font-size: 20px; }
 .order-head h3 { font-size: 30px; }
 .pick .minus { min-width: 60px; min-height: 60px; font-size: 30px; }
 .paid { margin-top: 24px; font-size: 22px; font-weight: 700; text-align: center; }
+/* Gözü iyi görmeyenler için büyük yazı */
+.tabs button { min-height: 58px; font-size: 19px; }
+.products button { min-height: 108px; font-size: 22px; line-height: 1.2; color: var(--ink); }
+.products button.secondary small { font-size: 19px; font-weight: 700; }
+.products b { min-width: 32px; border-radius: 16px; font-size: 19px; line-height: 32px; }
+.history .line-name { font-size: 22px; }
+.history .line-name small { font-size: 18px; }
+.history .count { font-size: 26px; }
+.take { font-size: 22px; }
+.pick .take { font-size: 22px; }
+.take small { font-size: 17px; }
