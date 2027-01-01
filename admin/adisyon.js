@@ -21,7 +21,7 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
 
   const status = el('p', { className: 'notice', hidden: true });
   status.setAttribute('role', 'status');
-  const grid = el('div', { className: 'tables' });
+  const grid = el('div');
   const detail = el('div', { hidden: true });
   root.replaceChildren(el('h2', { textContent: 'Adisyon' }), status, grid, detail);
 
@@ -57,12 +57,16 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
   }
 
   function renderTables() {
-    grid.replaceChildren(...TABLES.map(t => {
+    const tableButton = t => {
       const sum = total(orderFor(t.code));
       const node = button('', () => { table = t; closing = false; say(); render(); }, sum ? '' : 'secondary');
       node.append(el('span', { textContent: t.name }), el('small', { textContent: sum ? money(sum) : 'Boş' }));
       return node;
-    }));
+    };
+    grid.replaceChildren(...[['İç', 'ic-'], ['Dış', 'dis-']].flatMap(([title, prefix]) => [
+      el('h3', { textContent: title }),
+      el('div', { className: 'tables' }, ...TABLES.filter(t => t.code.startsWith(prefix)).map(tableButton)),
+    ]));
   }
 
   function renderDetail() {
