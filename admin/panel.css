@@ -239,3 +239,4 @@ button.pay { width: 100%; min-height: 64px; margin-top: 12px; font-size: 20px; }
 .running span { display: block; font-size: 16px; font-weight: 600; }
 .running strong { font: 700 48px/1.15 var(--serif); color: var(--gold); }
 .order-total { flex: none; font: 700 38px/1.1 var(--serif); color: var(--ink); white-space: nowrap; }
+.order-total { padding: 6px 14px; border: 2px solid var(--gold); border-radius: 10px; background: var(--cream); color: var(--gold); }
