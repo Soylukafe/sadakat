@@ -80,23 +80,27 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
         el('span', { className: 'qty' }, button('−', () => change(-1)), plus));
     });
 
-    const categories = [...new Set(state.menu.map(m => m.category))].map(category => {
-      const box = el('details', { open: category === openCategory }, el('summary', { textContent: category }),
-        el('div', { className: 'products' }, ...state.menu.filter(m => m.category === category).map(m => {
-          const node = button('', () => act(() => api('adisyon_change', { p_table: table.code, p_menu: m.id, p_delta: 1 })));
-          node.append(el('span', { textContent: m.name }), el('small', { textContent: money(m.price) }));
-          return node;
-        })));
-      box.querySelector('summary').onclick = () => { openCategory = box.open ? '' : category; };
-      return box;
-    });
+    // Sekmeyle kategori seçilir; ürünler büyük düğmelerde, dokunuldukça eklenir.
+    const names = [...new Set(state.menu.map(m => m.category))];
+    if (!names.includes(category)) category = names.includes('Sıcak İçecekler') ? 'Sıcak İçecekler' : names[0];
+    const tabs = el('div', { className: 'tabs' }, ...names.map(name =>
+      button(name, () => { category = name; render(); }, name === category ? '' : 'secondary')));
+    const products = el('div', { className: 'products' }, ...state.menu.filter(m => m.category === category).map(m => {
+      const count = (order?.items || []).filter(i => i.menu_id === m.id).reduce((n, i) => n + i.qty, 0);
+      const node = button('', () => act(() => api('adisyon_change', { p_table: table.code, p_menu: m.id, p_delta: 1 })),
+        count ? 'secondary chosen' : 'secondary');
+      node.append(el('span', { textContent: m.name }), el('small', { textContent: money(m.price) }));
+      if (count) node.append(el('b', { textContent: count }));
+      return node;
+    }));
 
-    detail.replaceChildren(
-      button('← Masalar', () => { table = undefined; say(); render(); }),
-      el('h3', { textContent: `${table.name} · ${money(sum)}` }),
-      el('ul', { className: 'history', hidden: closing }, ...(lines.length ? lines : [el('li', { className: 'muted', textContent: 'Henüz ürün yok.' })])),
-      ...(sum ? [closing ? closeBox(order) : button('Hesap al', () => { closing = true; render(); }, '')] : []),
-      ...(closing ? [] : [el('h3', { textContent: 'Ürün ekle' }), ...categories]));
+    const head = el('div', { className: 'order-head' },
+      button('←', () => { table = undefined; say(); render(); }),
+      el('h3', { textContent: `${table.name} · ${money(sum)}` }));
+    if (sum && !closing) head.append(button('Hesap al', () => { closing = true; render(); }, ''));
+    const list = el('ul', { className: 'history' },
+      ...(lines.length ? lines : [el('li', { className: 'muted', textContent: 'Henüz ürün yok.' })]));
+    detail.replaceChildren(head, ...(closing && sum ? [closeBox(order)] : [tabs, products, list]));
   }
 
   function closeBox(order) {
@@ -166,7 +170,7 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
     return box;
   }
 
-  let openCategory = '';
+  let category;
   function render() {
     grid.hidden = Boolean(table);
     detail.hidden = !table;
