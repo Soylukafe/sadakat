@@ -128,7 +128,8 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
       el('h3', { textContent: table.name }),
       el('strong', { className: 'order-total', textContent: money(sum) }));
     let pay = [];
-    if (sum && !closing) {
+    // Garson yalnızca ürün ekler ve çıkarır; hesabı yönetici alır.
+    if (role === 'owner' && sum && !closing) {
       const node = button(pending ? 'Kaydediliyor…' : 'Hesap al', () => { closing = true; render(); }, 'pay');
       node.disabled = busy || pending > 0;
       pay = [node];
