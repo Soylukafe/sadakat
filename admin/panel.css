@@ -272,3 +272,9 @@ button.pay { width: 100%; min-height: 64px; margin-top: 12px; font-size: 20px; }
 .take { font-size: 22px; }
 .pick .take { font-size: 22px; }
 .take small { font-size: 17px; }
+@media (max-width: 500px) {
+  .products { grid-template-columns: 1fr; }
+  .products button { min-height: 92px; font-size: 28px; }
+  .products button.secondary small { font-size: 22px; }
+  .history .line-name { font-size: 26px; }
+}
