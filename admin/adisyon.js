@@ -177,7 +177,8 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
       const label = el('span', { textContent: pick.item.name });
       const info = el('small');
       const add = button('', () => step(1), 'secondary take');
-      const undo = button('Geri al', () => step(-1));
+      const undo = button('−', () => step(-1), 'secondary minus');
+      undo.setAttribute('aria-label', `${pick.item.name} eksilt`);
       add.append(label, info);
       const draw = () => {
         info.textContent = `Kalan ${pick.item.qty - pick.qty} · Alınan ${pick.qty}`;

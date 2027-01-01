@@ -259,3 +259,4 @@ button.pay { width: 100%; min-height: 64px; margin-top: 12px; font-size: 20px; }
 .tables button:not(.secondary) { box-shadow: 0 4px 10px rgb(60 40 15 / .3); }
 .tables button:not(.secondary) small { font-size: 18px; font-weight: 700; }
 .order-head h3 { font-size: 30px; }
+.pick .minus { min-width: 60px; min-height: 60px; font-size: 30px; }
