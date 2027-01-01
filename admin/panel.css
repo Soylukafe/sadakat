@@ -253,3 +253,9 @@ button.pay { width: 100%; min-height: 64px; margin-top: 12px; font-size: 20px; }
   .order-total { font-size: 32px; }
   .close-box { gap: 16px; }
 }
+.tables { gap: 12px; }
+.tables button { min-height: 92px; border-width: 2px; border-radius: 12px; font-size: 20px; }
+.tables small { font-size: 15px; }
+.tables button:not(.secondary) { box-shadow: 0 4px 10px rgb(60 40 15 / .3); }
+.tables button:not(.secondary) small { font-size: 18px; font-weight: 700; }
+.order-head h3 { font-size: 30px; }
