@@ -136,7 +136,7 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
     }
     const list = el('ul', { className: 'history' },
       ...(lines.length ? lines : [el('li', { className: 'muted', textContent: 'Henüz ürün yok.' })]));
-    detail.replaceChildren(head, ...(closing && sum ? [closeBox(order)] : [tabs, products, list, ...pay]));
+    detail.replaceChildren(head, ...(closing ? [sum ? closeBox(order) : el('p', { className: 'paid', textContent: 'Hesabın tamamı alındı.' })] : [tabs, products, list, ...pay]));
   }
 
   function closeBox(order) {
@@ -209,9 +209,7 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
       const tableName = table.name;
       void act(async () => {
         await api('adisyon_pay', { p_order: order.id, p_items: items, p_payer: found?.username || payer });
-        // Ödenmeyen ürün kaldıysa hesap ekranında kal; hepsi ödendiyse masalara dön.
-        closing = picks.some(p => p.qty < p.item.qty);
-        if (!closing) table = undefined;
+        // Geri tuşuna basılana kadar hesap ekranında kalınır.
         const done = `${tableName}: ${money(sum)} alındı.`;
         if (!found || !addPoints || !points) return say(done);
         const who = found.full_name || found.username;
