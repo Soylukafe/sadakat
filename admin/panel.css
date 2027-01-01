@@ -210,3 +210,16 @@ h3 { margin: 22px 0 0; font: 600 20px/1.2 var(--serif); }
 
 #reset-pin { margin-top: 12px; }
 #pin-status { font-weight: 600; }
+
+.tables, .products { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin-top: 14px; }
+.products { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); margin-bottom: 12px; }
+.tables button, .products button { display: grid; gap: 2px; align-content: center; min-height: 68px; }
+.tables small, .products small { font-weight: 500; }
+.qty { display: flex; gap: 8px; }
+.qty button { min-width: 48px; font-size: 20px; }
+summary { padding-block: 12px; font-weight: 700; cursor: pointer; }
+.close-box { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.close-box p, .close-box label { flex-basis: 100%; margin: 0; }
+.check { display: flex; align-items: center; gap: 8px; }
+.check input { width: auto; min-height: 0; }
+.pick { flex-basis: 100%; }

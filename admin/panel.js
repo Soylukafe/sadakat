@@ -1,3 +1,5 @@
+import { mountAdisyon } from './adisyon.js?v=1';
+
 const main = document.querySelector('main');
 const signin = document.querySelector('.signin');
 const loginForm = document.querySelector('#admin-login');
@@ -87,6 +89,17 @@ async function requestAdmin(action, fields) {
     if (session) await post('/auth/v1/logout?scope=local', {}, session.access).catch(() => {});
     return {};
   }
+  if (action.startsWith('adisyon_')) {
+    const { response, data } = await post(`/rest/v1/rpc/${action}`, fields, await currentToken());
+    if (response.status === 401) {
+      localStorage.removeItem(sessionKey);
+      throw failure('Oturum sona erdi. Yeniden giriş yapın.', 401);
+    }
+    // Veritabanı kurulumu henüz yapılmadıysa panel eskisi gibi çalışır.
+    if (response.status === 404 && action === 'adisyon_role') return null;
+    if (!response.ok) throw failure(data?.code === 'P0001' ? data.message : 'Adisyon işlemi yapılamadı. Tekrar deneyin.', response.status);
+    return data;
+  }
   if (action === 'delete_member') {
     const { response, data } = await post('/rest/v1/rpc/admin_delete_member', { p_member_id: fields.member_id }, await currentToken());
     if (response.status === 401) localStorage.removeItem(sessionKey);
@@ -139,6 +152,43 @@ function showSignin(message = '') {
   loginFields.disabled = false;
   loginForm.reset();
   showStatus(loginStatus, message);
+}
+
+const onAdisyonError = error => { if (error.status === 401) showSignin(error.message); };
+
+// Personel yalnızca adisyonu görür.
+function showStaff() {
+  const view = document.createElement('div');
+  const section = document.createElement('section');
+  const logout = document.createElement('button');
+  view.className = 'workspace';
+  section.className = 'panel';
+  logout.type = 'button';
+  logout.className = 'secondary';
+  logout.textContent = 'Çıkış';
+  logout.addEventListener('click', async () => { await api('logout'); showSignin('Oturum kapatıldı.'); });
+  view.append(section, logout);
+  signin.hidden = true;
+  workspace = view;
+  main.append(view);
+  mountAdisyon(section, { api, role: 'staff', onError: onAdisyonError });
+}
+
+async function openPanel() {
+  const role = await api('adisyon_role');
+  if (role === 'staff') return showStaff();
+  showWorkspace((await api('list_members')).members);
+  if (role !== 'owner') return;
+  const section = document.createElement('section');
+  section.className = 'panel';
+  workspace.querySelector('.workspace-heading').after(section);
+  mountAdisyon(section, {
+    api,
+    role,
+    loadMembers: async () => (await api('list_members')).members,
+    addPoints: (member_id, amount, description) => api('adjust_points', { member_id, amount, description }),
+    onError: onAdisyonError,
+  });
 }
 
 function showWorkspace(initialMembers) {
@@ -623,9 +673,8 @@ loginForm.addEventListener('submit', async event => {
   showStatus(loginStatus, 'Yönetici girişi doğrulanıyor…');
   try {
     await api('login', { email: values.get('email').trim(), password: values.get('password') });
-    const { members } = await api('list_members');
+    await openPanel();
     loginForm.reset();
-    showWorkspace(members);
   } catch (error) {
     loginForm.elements.password.value = '';
     showStatus(loginStatus, error.message);
@@ -638,7 +687,7 @@ if (!readSession()) {
   showSignin();
 } else {
   try {
-    showWorkspace((await api('list_members')).members);
+    await openPanel();
   } catch (error) {
     showSignin(error.message);
   }
