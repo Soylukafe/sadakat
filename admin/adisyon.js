@@ -267,16 +267,16 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
       button('← Geri', () => { table = undefined; asking = undefined; say(); render(); }),
       el('h3', { textContent: table.name }),
       ...(role === 'owner' ? [el('strong', { className: 'order-total', textContent: money(sum) })] : []));
-    let pay = [];
     // Garson yalnızca ürün ekler ve çıkarır; hesabı yönetici alır.
     if (role === 'owner' && sum && !closing) {
       const node = button(pending ? 'Kaydediliyor…' : 'Hesap al', () => { closing = true; render(); }, 'pay');
       node.disabled = busy || pending > 0;
-      pay = [node];
+      // Hesap al, toplam tutarın hemen yanında durur.
+      head.querySelector('.order-total').before(node);
     }
     const list = el('ul', { className: 'history' },
       ...(lines.length ? lines : [el('li', { className: 'muted', textContent: 'Henüz ürün yok.' })]));
-    detail.replaceChildren(head, ...(closing ? [asking ? pointsBox(asking) : sum ? closeBox(order) : el('p', { className: 'paid', textContent: 'Hesabın tamamı alındı.' })] : [tabs, products, list, ...pay]));
+    detail.replaceChildren(head, ...(closing ? [asking ? pointsBox(asking) : sum ? closeBox(order) : el('p', { className: 'paid', textContent: 'Hesabın tamamı alındı.' })] : [tabs, products, list]));
   }
 
   // Alınan ödemenin puanı: üye adı yazılır ya da puansız geçilir.

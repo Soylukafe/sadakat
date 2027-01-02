@@ -352,3 +352,8 @@ button.pay { background: #1f6b45; border-color: #1f6b45; color: #fff; }
   .products.by-type button[data-tur="Tabak Yemekler"] { grid-column: 2; }
   .products.by-type button[data-tur="Atıştırmalık ve Çorba"] { grid-column: 3; }
 }
+
+/* Hesap al düğmesi toplamın yanında. */
+.order-head { flex-wrap: wrap; }
+.order-head button.pay { width: auto; flex: none; margin: 0; min-width: 300px; min-height: 72px; padding: 0 40px; font-size: 28px; white-space: nowrap; }
+@media (max-width: 500px) { .order-head button.pay { order: 9; width: 100%; min-height: 58px; font-size: 22px; } }
