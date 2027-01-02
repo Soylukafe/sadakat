@@ -469,6 +469,7 @@ body.has-rail main { min-height: 100svh; padding-block: 12px; width: min(100% - 
   .rail a { margin-top: 0; }
 }
 .close-popup button.close-danger { background: #9b2c1f; border-color: #9b2c1f; color: #fff; }
+.close-popup button.close-empty { background: #fff; border-color: #9b2c1f; color: #9b2c1f; }
 
 /* Hesap ekranı: Tümünü seç ve sondaki Puan ekle. */
 .close-box button.select-all { width: 100%; min-height: 96px; margin-block: 10px; font-size: 1.9rem; background: #14252e; border-color: #14252e; color: #fff; }

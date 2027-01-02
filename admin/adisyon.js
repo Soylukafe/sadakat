@@ -357,11 +357,26 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
       confirm.setAttribute('role', 'dialog');
       return el('div', { className: 'close-overlay' }, confirm);
     }
+    // Ödeme almadan masayı boşaltır; tutar günün toplamına girmez. Yanlış dokunuşa karşı iki kez basılır.
+    const drop = () => act(async () => {
+      const { t, order } = list[0];
+      for (const item of order.items) {
+        for (let n = 0; n < item.qty; n++) await api('adisyon_change', { p_table: t.code, p_menu: item.menu_id, p_delta: -1, p_price: item.price });
+      }
+      say(`${t.name} ödeme alınmadan kapatıldı.`);
+    });
+    const empty = all ? [] : [button(armed.drop ? 'Tekrar bas: ödeme alınmadan kapat' : 'Masayı kapat (ödeme yok)', () => {
+      if (Date.now() - armedAt < 500) return; // çift dokunuş onay sayılmaz
+      if (!armed.drop) { armed.drop = true; armedAt = Date.now(); render(); return; }
+      armed = undefined;
+      void drop();
+    }, armed.drop ? 'close-danger' : 'secondary close-empty')];
+    empty.forEach(n => { n.disabled = busy || pending > 0; });
     const box = el('div', { className: 'close-popup' },
       el('h3', { textContent: all ? `${list.length} masa` : list[0].t.name }),
       el('strong', { textContent: money(sum) }),
       el('p', { textContent: all ? 'Hepsi nasıl ödendi?' : 'Hesabı aldın mı? Nasıl ödendi?' }),
-      ...nodes, cancel());
+      ...nodes, ...empty, cancel());
     box.setAttribute('role', 'dialog');
     return el('div', { className: 'close-overlay' }, box);
   }
