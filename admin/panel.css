@@ -469,3 +469,7 @@ body.has-rail main { min-height: 100svh; padding-block: 12px; width: min(100% - 
   .rail a { margin-top: 0; }
 }
 .close-popup button.close-danger { background: #9b2c1f; border-color: #9b2c1f; color: #fff; }
+
+/* Hesap ekranı: Tümünü seç ve sondaki Puan ekle. */
+.close-box button.select-all { width: 100%; min-height: 68px; font-size: 1.4rem; }
+button.ask-points { display: block; width: 100%; min-height: 60px; margin-top: 14px; font-size: 1.2rem; }

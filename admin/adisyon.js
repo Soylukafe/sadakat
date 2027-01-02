@@ -64,6 +64,8 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
   let table;
   let members = [];
   let asking;
+  // Son ödeme: puan yalnızca "Puan ekle"ye basılırsa sorulur.
+  let lastPaid;
   let busy = false;
   let closing = false;
   let armed; // ilk dokunuşta onay bekleyen masa
@@ -399,7 +401,7 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
     const products = el('div', { className: category === 'Yemekler' ? 'products by-type' : 'products' }, ...tiles);
 
     const head = el('div', { className: 'order-head' },
-      button('← Geri', () => { moving = removing = undefined; table = undefined; asking = undefined; say(); render(); }),
+      button('← Geri', () => { moving = removing = undefined; table = undefined; asking = lastPaid = undefined; say(); render(); }),
       el('h3', { textContent: table.name }),
       ...(role === 'owner' ? [el('strong', { className: 'order-total', textContent: money(sum) })] : []));
     // Garson yalnızca ürün ekler ve çıkarır; hesabı yönetici alır.
@@ -414,7 +416,7 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
     // Müşteri yer değiştirince hesap başka masaya aktarılır.
     const move = sum && !closing ? button('⇄ Masayı değiştir', () => { moving = { from: table.code }; render(); }, 'secondary move-table') : undefined;
     if (move) move.disabled = busy || pending > 0;
-    detail.replaceChildren(head, ...(removing?.code === table.code ? [removePopup()] : []), ...(move ? [move] : []), ...(moving?.from === table.code && sum && !closing ? [movePopup()] : []), ...(closing ? [asking ? pointsBox(asking) : sum ? closeBox(order) : el('p', { className: 'paid', textContent: 'Hesabın tamamı alındı.' })] : [tabs, products, list]));
+    detail.replaceChildren(head, ...(removing?.code === table.code ? [removePopup()] : []), ...(move ? [move] : []), ...(moving?.from === table.code && sum && !closing ? [movePopup()] : []), ...(closing ? [asking ? pointsBox(asking) : sum ? closeBox(order) : el('p', { className: 'paid', textContent: 'Hesabın tamamı alındı.' }), ...(!asking && lastPaid?.code === table.code ? [pointsButton()] : [])] : [tabs, products, list]));
   }
 
   function removePopup() {
@@ -491,6 +493,7 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
         } catch {
           say(`${done} Puan doğrulanamadı. ${who} üyesinin puan geçmişine bakın; yoksa ${points} puanı elle ekleyin.`);
         }
+        lastPaid = undefined;
         finishPoints();
       });
     }, 'pay add-points');
@@ -511,7 +514,7 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
     const box = el('div', { className: 'close-box' },
       el('div', { className: 'running' }, el('span', { textContent: `Ödeme alındı · ${points} puan` }), el('strong', { textContent: money(sum) })),
       el('label', {}, 'Puan kimin?', name), list, summary, add,
-      button('Puansız geç', () => { finishPoints(); render(); }, 'secondary skip-points'));
+      button('Vazgeç', () => { asking = undefined; render(); }, 'secondary skip-points'));
     // Müşteri hesabı ödedikten sonra üye olabilir: bu ekran açıkken liste yenilenir.
     const known = () => JSON.stringify(members.map(m => [m.id, m.full_name, m.username]));
     const timer = setInterval(async () => {
@@ -531,6 +534,18 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
   function finishPoints() {
     asking = undefined;
     if (!state.orders.some(o => o.table === table?.code && o.items.length)) { table = undefined; closing = false; }
+  }
+
+  function pointsButton() {
+    const node = button(`Puan ekle (${Math.floor(lastPaid.sum / 10)} puan)`, () => void (async () => {
+      const paid = lastPaid;
+      if (loadMembers) members = await loadMembers().catch(() => members);
+      if (lastPaid !== paid) return;
+      asking = paid;
+      render();
+    })(), 'secondary ask-points');
+    node.disabled = busy;
+    return node;
   }
 
   function closeBox(order) {
@@ -623,11 +638,12 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
     box.append(button('Tümünü seç', () => {
       rows.forEach(r => { r.pick.qty = r.pick.item.qty; r.draw(); });
       update();
-    }));
+    }, 'secondary select-all'));
     confirm.onclick = () => {
       const sum = selected();
       const items = picks.filter(p => p.qty).map(p => ({ menu_id: p.item.menu_id, price: p.item.price, qty: p.qty }));
       const tableName = table.name;
+      const tableCode = table.code;
       const owed = onCredit ? Number(debt.value) : 0;
       const name = debtor.value.trim();
       const paid = (cents(sum) - cents(owed)) / 100;
@@ -640,11 +656,8 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
           await api('adisyon_pay', { p_order: order.id, p_items: items, p_payer: '', p_method: method });
           say(`${tableName}: ${money(sum)} alındı (${METHODS[method]}).`);
         }
-        // Puan yalnızca alınan para için sorulur.
-        if (addPoints && Math.floor(paid / 10)) {
-          if (loadMembers) members = await loadMembers().catch(() => members);
-          asking = { sum: paid, tableName };
-        }
+        // Puan kendiliğinden sorulmaz; alınan para için "Puan ekle" düğmesi çıkar.
+        lastPaid = addPoints && Math.floor(paid / 10) ? { sum: paid, tableName, code: tableCode } : undefined;
       });
     };
     update();
@@ -656,7 +669,7 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
   function render() {
     const show = (more_, past = false, debt = false) => {
       dayTotal?.hide(); showingMore = more_; showingHistory = past; showingBook = debt;
-      table = undefined; asking = undefined; closing = false; armed = undefined; moving = undefined; say(); render();
+      table = undefined; asking = lastPaid = undefined; closing = false; armed = undefined; moving = undefined; say(); render();
     };
     const tab = (textContent, chosen, action) => button(textContent, action, chosen ? '' : 'secondary');
     views.replaceChildren(
