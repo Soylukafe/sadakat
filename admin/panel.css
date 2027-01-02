@@ -421,3 +421,11 @@ button.credit-toggle.chosen { background: #8a4b08; border-color: #8a4b08; color:
 
 /* Personel ekranı: sayfayı yenile. */
 .staff-reload { width: 100%; min-height: 60px; font-size: 1.15rem; }
+
+/* Hızlı kapatma: ödeme şekli seçimi. */
+.close-methods { display: grid; gap: 6px; }
+.tables .tile .close-methods button, .close-all-box button { width: 100%; min-height: 48px; margin: 0; padding: 4px; font-size: 16px; box-shadow: none; }
+.tables .tile .close-methods button.close-method, .close-all-box button.close-method { background: #1f6b45; border-color: #1f6b45; color: #fff; }
+.tables .tile .close-methods button.close-cancel { background: #fff; border-color: #9dbcc6; color: #14252e; }
+.close-all-box { margin: 18px 0 12px; }
+.close-all-box p { font-weight: 700; font-size: 1.15rem; }
