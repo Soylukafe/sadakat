@@ -401,3 +401,15 @@ button.pay { background: #1f6b45; border-color: #1f6b45; color: #fff; }
 .staff-feed li span { flex: 1; }
 .staff-feed li strong { color: #1f6b45; }
 .staff-feed li.removed strong { color: #9b2c1f; }
+
+/* Veresiye. */
+.credit { flex-basis: 100%; }
+.credit-toggle { width: 100%; min-height: 56px; font-size: 1.1rem; }
+button.credit-toggle.chosen { background: #8a4b08; border-color: #8a4b08; color: #fff; }
+.credit-fields { display: grid; gap: 10px; margin-top: 10px; padding: 12px; border: 2px solid #8a4b08; border-radius: 10px; }
+.credit-fields[hidden] { display: none; }
+.credit-fields input { width: 100%; font-size: 1.15rem; }
+.debt-total { font-size: 22px; font-weight: 700; }
+.debt { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid #cfdde3; }
+.debt-actions { display: flex; flex-wrap: wrap; gap: 8px; flex-basis: 100%; }
+.debt-actions button { width: auto; min-height: 48px; margin: 0; padding: 0 16px; }

@@ -82,8 +82,12 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
   history.append(el('label', {}, 'Gün', day), records);
   const views = el('div', { className: 'tabs views' });
   let showingHistory = false;
+  // Veresiye defteri: ödenmemiş hesaplar, yalnızca yöneticiye.
+  let showingBook = false;
+  const book = el('div', { hidden: true });
+  let debtorNames = [];
   const dayTotal = role === 'owner' ? totalButton() : undefined;
-  root.replaceChildren(el('h2', { textContent: 'Adisyon' }), ...(role === 'owner' ? [views, dayTotal.panel] : []), status, grid, detail, history);
+  root.replaceChildren(el('h2', { textContent: 'Adisyon' }), ...(role === 'owner' ? [views, dayTotal.panel] : []), status, grid, detail, history, book);
 
   async function loadHistory() {
     const asked = day.value;
@@ -94,7 +98,8 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
       records.replaceChildren(
         el('ul', { className: 'history' }, ...(rows.length ? rows.map(x => el('li', { className: 'reward-row' },
           el('span', { className: 'line-name', textContent: TABLES.find(t => t.code === x.table)?.name || x.table },
-            el('small', { textContent: [new Date(x.closed_at).toLocaleTimeString('tr-TR', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit' }), METHODS[x.method], x.payer].filter(Boolean).join(' · ') })),
+            el('small', { textContent: [new Date(x.closed_at).toLocaleTimeString('tr-TR', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit' }), x.tahsilat ? 'Veresiye tahsilatı' : '', METHODS[x.method], x.payer,
+              Number(x.veresiye) ? `Veresiye ${money(Number(x.veresiye))}` : ''].filter(Boolean).join(' · ') })),
           el('strong', { textContent: money(x.total) }))) : [el('li', { className: 'muted', textContent: 'Bu gün kapatılan hesap yok.' })])));
     } catch (error) {
       records.replaceChildren(el('p', { className: 'notice', textContent: error.message }));
@@ -139,12 +144,15 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
             const rows = await api('adisyon_history', { p_day: showingHistory ? day.value : today() });
             const sum = list => money(total({ items: list.map(x => ({ price: x.total, qty: 1 })) }));
             const line = (text, list) => el('span', { className: 'day-line' }, el('span', { textContent: text }), el('strong', { textContent: sum(list) }));
-            const other = rows.filter(x => !METHODS[x.method]);
+            // Veresiye yazılan kısım kasaya girmedi; ayrı satırda gösterilir.
+            const paid = rows.map(x => ({ ...x, total: Number(x.total) - Number(x.veresiye || 0) }));
+            const owed = rows.map(x => ({ total: Number(x.veresiye || 0) }));
+            const other = paid.filter(x => !METHODS[x.method] && x.method !== 'veresiye');
             hide();
             amount.replaceChildren(
-              ...Object.entries(METHODS).map(([code, text]) => line(text, rows.filter(x => x.method === code))),
+              ...Object.entries(METHODS).map(([code, text]) => line(text, paid.filter(x => x.method === code))),
               ...(other.length ? [line('Belirtilmemiş', other)] : []),
-              line('Toplam', rows));
+              line('Toplam alınan', paid), line('Veresiye yazılan', owed));
             amount.hidden = false;
           } catch (error) { tell(error.message); onError(error); }
         };
@@ -154,6 +162,43 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
       } catch (error) { tell(error.message); onError(error); }
     };
     return { node, panel: el('div', {}, form, note), hide };
+  }
+
+  async function loadBook() {
+    try {
+      const rows = await api('adisyon_veresiye_list');
+      debtorNames = [...new Set(rows.map(x => x.name))];
+      const people = new Map();
+      rows.forEach(x => {
+        const key = x.name.trim().toLocaleLowerCase('tr-TR');
+        if (!people.has(key)) people.set(key, { name: x.name, rows: [] });
+        people.get(key).rows.push(x);
+      });
+      const sum = list => money(total({ items: list.map(x => ({ price: x.amount, qty: 1 })) }));
+      const entry = x => {
+        const actions = el('div', { className: 'debt-actions' });
+        const start = () => actions.replaceChildren(button('Ödendi', () => actions.replaceChildren(
+          ...Object.entries(METHODS).map(([code, text]) => button(text, () => void act(async () => {
+            await api('adisyon_veresiye_paid', { p_id: x.id, p_method: code });
+            say(`${x.name}: ${money(Number(x.amount))} veresiye tahsil edildi (${text}).`);
+            await loadBook();
+          }))), button('Vazgeç', start))));
+        start();
+        const when = new Date(x.at).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+        return el('li', { className: 'debt' },
+          el('span', { textContent: `${when} · ${TABLES.find(t => t.code === x.table)?.name || x.table}` }),
+          el('strong', { textContent: money(Number(x.amount)) }), actions);
+      };
+      book.replaceChildren(...(rows.length ? [
+        el('p', { className: 'debt-total', textContent: `Toplam alacak: ${sum(rows)}` }),
+        ...[...people.values()].map(person => el('section', {},
+          el('h3', { textContent: `${person.name} · ${sum(person.rows)}` }),
+          el('ul', { className: 'history' }, ...person.rows.map(entry)))),
+      ] : [el('p', { className: 'muted', textContent: 'Ödenmemiş veresiye yok.' })]));
+    } catch (error) {
+      book.replaceChildren(el('p', { className: 'notice', textContent: error.message }));
+      onError(error);
+    }
   }
 
   const say = (message = '') => { status.hidden = !message; status.textContent = message; };
@@ -413,11 +458,46 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
     });
     const methods = el('div', { className: 'methods' }, el('span', { textContent: 'Ödeme şekli' }), ...choices.map(c => c.node));
     const selected = () => total({ items: picks.map(p => ({ price: p.item.price, qty: p.qty })) });
+    // Veresiye: kime yazılacağı ve tutarı burada belirlenir.
+    let onCredit = false;
+    let typedAmount = false;
+    const names = el('datalist', { id: 'veresiye-adlari' }, ...debtorNames.map(n => el('option', { value: n })));
+    const debtor = el('input', { maxLength: 80, autocomplete: 'off' });
+    debtor.setAttribute('list', 'veresiye-adlari');
+    const debt = el('input', { type: 'number', inputMode: 'decimal', min: '0.01', step: '0.01' });
+    const rest = el('p', { className: 'muted' });
+    const fields = el('div', { className: 'credit-fields', hidden: true },
+      el('label', {}, 'Veresiye kime ait?', debtor), names, el('label', {}, 'Veresiye tutarı (₺)', debt), rest);
+    const toggle = button('Veresiye yaz', () => {
+      onCredit = !onCredit;
+      fields.hidden = !onCredit;
+      toggle.classList.toggle('chosen', onCredit);
+      toggle.textContent = onCredit ? 'Veresiyeden vazgeç' : 'Veresiye yaz';
+      typedAmount = false;
+      update();
+      if (onCredit) debtor.focus();
+    }, 'secondary credit-toggle');
+    const credit = el('div', { className: 'credit' }, toggle, fields);
+    const cents = value => Math.round(value * 100);
+    debtor.oninput = () => update();
+    debt.oninput = () => { typedAmount = true; update(); };
     const update = () => {
       const sum = selected();
       amount.textContent = money(sum);
-      confirm.textContent = sum && !method ? 'Ödeme şeklini seçin' : `${money(sum)} alındı`;
-      confirm.disabled = busy || !sum || !method;
+      if (!onCredit) {
+        confirm.textContent = sum && !method ? 'Ödeme şeklini seçin' : `${money(sum)} alındı`;
+        confirm.disabled = busy || !sum || !method;
+        return;
+      }
+      if (!typedAmount) debt.value = sum || '';
+      const owed = Number(debt.value);
+      const left = (cents(sum) - cents(owed)) / 100;
+      const valid = sum > 0 && owed > 0 && left >= 0;
+      rest.textContent = !sum ? 'Önce ürünleri seçin.' : left < 0 ? 'Tutar hesaptan büyük olamaz.'
+        : valid && left > 0 ? `Kalan ${money(left)} için ödeme şekli seçin.` : '';
+      confirm.textContent = !valid ? 'Veresiye tutarını yazın' : !debtor.value.trim() ? 'Kime ait olduğunu yazın'
+        : !left ? `${money(owed)} veresiye yaz` : !method ? 'Kalan için ödeme şeklini seçin' : `${money(left)} alındı, ${money(owed)} veresiye`;
+      confirm.disabled = busy || !valid || !debtor.value.trim() || (left > 0 && !method);
     };
     // Ürüne her dokunuşta bir tanesi bu kişinin hesabına geçer ve toplanır.
     const rows = picks.map(pick => {
@@ -450,35 +530,50 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
       const sum = selected();
       const items = picks.filter(p => p.qty).map(p => ({ menu_id: p.item.menu_id, price: p.item.price, qty: p.qty }));
       const tableName = table.name;
+      const owed = onCredit ? Number(debt.value) : 0;
+      const name = debtor.value.trim();
+      const paid = (cents(sum) - cents(owed)) / 100;
       void act(async () => {
-        await api('adisyon_pay', { p_order: order.id, p_items: items, p_payer: '', p_method: method });
-        say(`${tableName}: ${money(sum)} alındı (${METHODS[method]}).`);
-        // Ödeme alındıktan sonra puan için isim sorulur.
-        if (addPoints && Math.floor(sum / 10)) {
+        if (owed) {
+          await api('adisyon_pay_veresiye', { p_order: order.id, p_items: items, p_name: name, p_amount: owed, p_method: paid ? method : null });
+          say(`${tableName}: ${name} adına ${money(owed)} veresiye yazıldı${paid ? `, ${money(paid)} alındı (${METHODS[method]})` : ''}.`);
+          debtorNames = [...new Set([...debtorNames, name])];
+        } else {
+          await api('adisyon_pay', { p_order: order.id, p_items: items, p_payer: '', p_method: method });
+          say(`${tableName}: ${money(sum)} alındı (${METHODS[method]}).`);
+        }
+        // Puan yalnızca alınan para için sorulur.
+        if (addPoints && Math.floor(paid / 10)) {
           if (loadMembers) members = await loadMembers().catch(() => members);
-          asking = { sum, tableName };
+          asking = { sum: paid, tableName };
         }
       });
     };
     update();
-    box.append(running, methods, confirm, button('Vazgeç', () => { closing = false; render(); }));
+    box.append(running, methods, ...(role === 'owner' ? [credit] : []), confirm, button('Vazgeç', () => { closing = false; render(); }));
     return box;
   }
 
   let category;
   function render() {
     const tab = (textContent, past) => button(textContent, () => {
-      dayTotal.hide(); showingHistory = past; table = undefined; asking = undefined; closing = false; armed = undefined; say(); render();
+      dayTotal.hide(); showingHistory = past; showingBook = false; table = undefined; asking = undefined; closing = false; armed = undefined; say(); render();
       if (past) { day.value = today(); void loadHistory(); }
-    }, past === showingHistory ? '' : 'secondary');
-    views.replaceChildren(tab('Masalar', false), tab('Kapatılan hesaplar', true), ...(dayTotal ? [dayTotal.node] : []));
+    }, past === showingHistory && !showingBook ? '' : 'secondary');
+    const debts = button('Veresiye defteri', () => {
+      dayTotal.hide(); showingBook = true; showingHistory = false; table = undefined; asking = undefined; closing = false; armed = undefined; say(); render();
+      book.replaceChildren(el('p', { className: 'muted', textContent: 'Yükleniyor…' }));
+      void loadBook();
+    }, showingBook ? '' : 'secondary');
+    views.replaceChildren(tab('Masalar', false), tab('Kapatılan hesaplar', true), ...(role === 'owner' ? [debts] : []), ...(dayTotal ? [dayTotal.node] : []));
     if (table) dayTotal?.hide();
     // Masa açıkken üstteki düğmeler gizlenir; geri dönmek için Geri düğmesi yeterli.
     views.hidden = Boolean(table);
     history.hidden = !showingHistory;
-    grid.hidden = showingHistory || Boolean(table);
-    detail.hidden = showingHistory || !table;
-    if (showingHistory) return;
+    book.hidden = !showingBook;
+    grid.hidden = showingHistory || showingBook || Boolean(table);
+    detail.hidden = showingHistory || showingBook || !table;
+    if (showingHistory || showingBook) return;
     if (table) renderDetail();
     else renderTables();
   }
@@ -600,6 +695,8 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
   render();
   void refresh().then(async () => {
     if (loadMembers) members = await loadMembers().catch(() => []);
+    // Daha önce veresiye yazılan isimler önerilir.
+    if (role === 'owner') debtorNames = [...new Set((await api('adisyon_veresiye_list').catch(() => [])).map(x => x.name))];
   });
   // Diğer cihazdaki siparişler görünsün. Hesap kapatılırken ekran yenilenmez.
   const timer = setInterval(() => {
