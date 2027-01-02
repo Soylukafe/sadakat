@@ -286,7 +286,7 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
       close.disabled = busy || pending > 0;
       return el('div', { className: 'tile' }, node, close);
     };
-    grid.replaceChildren(...[['İç', 'ic-'], ['Dış', 'dis-']].flatMap(([title, prefix]) => [
+    grid.replaceChildren(...[['İç masalar', 'ic-'], ['Dış masalar', 'dis-']].flatMap(([title, prefix]) => [
       el('h3', { className: `area ${prefix}`, textContent: title }),
       el('div', { className: `tables ${prefix}` }, ...TABLES.filter(t => t.code.startsWith(prefix)).map(tile)),
     ]));
