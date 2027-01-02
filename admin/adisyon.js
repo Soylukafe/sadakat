@@ -335,11 +335,26 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
       void pay(code);
     }, 'close-method'));
     nodes.forEach(n => { n.disabled = busy || pending > 0; });
+    const cancel = () => button('Vazgeç', () => { armed = undefined; render(); }, 'secondary close-cancel');
+    // Tüm masaları kapatmak ayrıca onay ister.
+    if (all && !armed.sure) {
+      const confirm = el('div', { className: 'close-popup' },
+        el('h3', { textContent: 'Tüm masalar kapatılsın mı?' }),
+        el('strong', { textContent: `${list.length} masa` }),
+        el('p', { textContent: `Toplam ${money(sum)}. Emin misiniz?` }),
+        cancel(),
+        button('Evet, hepsini kapat', () => {
+          if (Date.now() - armedAt < 500) return; // çift dokunuş onay sayılmaz
+          armed.sure = true; armedAt = Date.now(); render();
+        }, 'close-danger'));
+      confirm.setAttribute('role', 'dialog');
+      return el('div', { className: 'close-overlay' }, confirm);
+    }
     const box = el('div', { className: 'close-popup' },
       el('h3', { textContent: all ? `${list.length} masa` : list[0].t.name }),
       el('strong', { textContent: money(sum) }),
       el('p', { textContent: all ? 'Hepsi nasıl ödendi?' : 'Nasıl ödendi?' }),
-      ...nodes, button('Vazgeç', () => { armed = undefined; render(); }, 'secondary close-cancel'));
+      ...nodes, cancel());
     box.setAttribute('role', 'dialog');
     return el('div', { className: 'close-overlay' }, box);
   }
