@@ -3,6 +3,7 @@ const TABLES = [
   ...Array.from({ length: 9 }, (_, i) => ({ code: `ic-${i + 1}`, name: `İç ${i + 1}` })),
   ...Array.from({ length: 7 }, (_, i) => ({ code: `dis-${i + 1}`, name: `Dış ${i + 1}` })),
 ];
+const METHODS = { nakit: 'Nakit', kredi: 'Kredi kartı' };
 const total = order => (order?.items || []).reduce((sum, i) => sum + Math.round(i.price * 100) * i.qty, 0) / 100;
 
 function el(tag, props = {}, ...children) {
@@ -48,7 +49,7 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
       records.replaceChildren(
         el('ul', { className: 'history' }, ...(rows.length ? rows.map(x => el('li', { className: 'reward-row' },
           el('span', { className: 'line-name', textContent: TABLES.find(t => t.code === x.table)?.name || x.table },
-            el('small', { textContent: [new Date(x.closed_at).toLocaleTimeString('tr-TR', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit' }), x.payer].filter(Boolean).join(' · ') })),
+            el('small', { textContent: [new Date(x.closed_at).toLocaleTimeString('tr-TR', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit' }), METHODS[x.method], x.payer].filter(Boolean).join(' · ') })),
           el('strong', { textContent: money(x.total) }))) : [el('li', { className: 'muted', textContent: 'Bu gün kapatılan hesap yok.' })])),
         totalButton(sum));
     } catch (error) {
@@ -57,17 +58,48 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
     }
   }
   day.onchange = () => { if (day.value) void loadHistory(); };
-  // Toplam yalnızca düğmeye basılınca görünür.
+  // Toplam yalnızca PIN girilince görünür. PIN sunucuda saklanır ve orada denetlenir.
   function totalButton(sum) {
     const label = el('span', { textContent: 'Günün toplamı' });
-    const amount = el('strong', { textContent: money(sum), hidden: true });
+    const amount = el('strong', { hidden: true });
     const node = el('button', { type: 'button', className: 'secondary day-total' }, label, amount);
-    node.setAttribute('aria-expanded', 'false');
-    node.onclick = () => {
-      amount.hidden = !amount.hidden;
-      node.setAttribute('aria-expanded', String(!amount.hidden));
+    const form = el('form', { className: 'pin-form', hidden: true });
+    const note = el('p', { className: 'notice', hidden: true });
+    note.setAttribute('role', 'status');
+    const tell = text => { note.textContent = text; note.hidden = !text; };
+    const pinInput = text => {
+      const input = el('input', { type: 'password', inputMode: 'numeric', pattern: '[0-9]{4}', maxLength: 4, required: true, autocomplete: 'off' });
+      return { input, field: el('label', {}, text, input) };
     };
-    return node;
+    const hide = () => { amount.hidden = true; amount.textContent = ''; form.hidden = true; form.replaceChildren(); tell(''); };
+    node.onclick = async () => {
+      if (!amount.hidden || !form.hidden) return hide();
+      try {
+        const setting = (await api('adisyon_pin')) === 'unset';
+        const first = pinInput(setting ? 'Yeni PIN belirleyin (4 rakam)' : 'PIN');
+        const again = setting ? pinInput('PIN tekrar') : undefined;
+        form.replaceChildren(first.field, ...(again ? [again.field] : []),
+          el('button', { type: 'submit', textContent: setting ? 'PIN kaydet' : 'Göster' }));
+        form.onsubmit = async event => {
+          event.preventDefault();
+          if (again && again.input.value !== first.input.value) return tell('İki PIN aynı değil.');
+          try {
+            const result = await api('adisyon_pin', { p_pin: first.input.value, p_set: setting });
+            if (result !== 'ok') {
+              first.input.value = '';
+              return tell(result === 'locked' ? 'Çok fazla yanlış deneme. 5 dakika sonra tekrar deneyin.' : 'PIN yanlış.');
+            }
+            hide();
+            amount.textContent = money(sum);
+            amount.hidden = false;
+          } catch (error) { tell(error.message); onError(error); }
+        };
+        tell('');
+        form.hidden = false;
+        first.input.focus();
+      } catch (error) { tell(error.message); onError(error); }
+    };
+    return el('div', {}, node, form, note);
   }
 
   const say = (message = '') => { status.hidden = !message; status.textContent = message; };
@@ -247,6 +279,21 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
     const amount = el('strong');
     const running = el('div', { className: 'running' }, el('span', { textContent: 'Bu kişinin hesabı' }), amount);
     running.setAttribute('aria-live', 'polite');
+    // Ödeme türü seçilmeden hesap alınmaz.
+    let method;
+    const choices = Object.entries(METHODS).map(([code, text]) => {
+      const node = button(text, () => {
+        method = code;
+        choices.forEach(c => {
+          c.node.classList.toggle('secondary', c.code !== method);
+          c.node.setAttribute('aria-pressed', String(c.code === method));
+        });
+        update();
+      });
+      node.setAttribute('aria-pressed', 'false');
+      return { code, node };
+    });
+    const methods = el('div', { className: 'methods' }, el('span', { textContent: 'Ödeme şekli' }), ...choices.map(c => c.node));
     const member = () => {
       const typed = name.value.trim().toLocaleLowerCase('tr-TR');
       return typed ? members.find(m => m.username.toLocaleLowerCase('tr-TR') === typed) : undefined;
@@ -260,8 +307,8 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
         ? `${found.full_name || found.username} üyesine ${points} puan eklenecek.`
         : name.value.trim() ? 'Bu kullanıcı adıyla üye yok, puan eklenmeyecek.' : '';
       amount.textContent = money(sum);
-      confirm.textContent = `${money(sum)} alındı`;
-      confirm.disabled = busy || !sum;
+      confirm.textContent = sum && !method ? 'Ödeme şeklini seçin' : `${money(sum)} alındı`;
+      confirm.disabled = busy || !sum || !method;
     };
     // Ürüne her dokunuşta bir tanesi bu kişinin hesabına geçer ve toplanır.
     const rows = picks.map(pick => {
@@ -299,9 +346,9 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
       const items = picks.filter(p => p.qty).map(p => ({ menu_id: p.item.menu_id, price: p.item.price, qty: p.qty }));
       const tableName = table.name;
       void act(async () => {
-        await api('adisyon_pay', { p_order: order.id, p_items: items, p_payer: found?.username || payer });
+        await api('adisyon_pay', { p_order: order.id, p_items: items, p_payer: found?.username || payer, p_method: method });
         // Geri tuşuna basılana kadar hesap ekranında kalınır.
-        const done = `${tableName}: ${money(sum)} alındı.`;
+        const done = `${tableName}: ${money(sum)} alındı (${METHODS[method]}).`;
         if (!found || !addPoints || !points) return say(done);
         const who = found.full_name || found.username;
         try {
@@ -313,7 +360,7 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
       });
     };
     update();
-    box.append(running, summary, confirm, button('Vazgeç', () => { closing = false; render(); }));
+    box.append(running, summary, methods, confirm, button('Vazgeç', () => { closing = false; render(); }));
     return box;
   }
 
