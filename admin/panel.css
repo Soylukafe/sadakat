@@ -430,6 +430,9 @@ button.credit-toggle.chosen { background: #8a4b08; border-color: #8a4b08; color:
 .close-popup button { width: 100%; min-height: 56px; margin: 0; font-size: 1.15rem; }
 .close-popup button.close-method { background: #1f6b45; border-color: #1f6b45; color: #fff; }
 
+/* "Diğer" sekmesi: gizli satır yer kaplamaz. */
+.tabs.views[hidden] { display: none; }
+
 /* Masa değiştirme. */
 .move-table { width: 100%; min-height: 52px; margin: 8px 0; font-size: 1.1rem; }
 .move-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }

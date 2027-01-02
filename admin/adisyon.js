@@ -83,6 +83,10 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
   const records = el('div');
   history.append(el('label', {}, 'Gün', day), records);
   const views = el('div', { className: 'tabs views' });
+  // Ana ekranda yalnızca masalar ve paket; diğer her şey "Diğer" sekmesinde.
+  let showingMore = false;
+  const more = el('div', { className: 'tabs views', hidden: true });
+  const tools = el('div', { hidden: true });
   let showingHistory = false;
   // Veresiye defteri: ödenmemiş hesaplar, yalnızca yöneticiye.
   let showingBook = false;
@@ -90,7 +94,7 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
   const book = el('div', { hidden: true });
   let debtorNames = [];
   const dayTotal = role === 'owner' ? totalButton() : undefined;
-  root.replaceChildren(el('h2', { textContent: 'Adisyon' }), ...(role === 'owner' ? [views, dayTotal.panel] : []), status, grid, detail, history, book);
+  root.replaceChildren(el('h2', { textContent: 'Adisyon' }), ...(role === 'owner' ? [views, more, dayTotal.panel] : []), status, grid, detail, history, book, tools);
 
   async function loadHistory() {
     const asked = day.value;
@@ -603,24 +607,32 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
 
   let category;
   function render() {
-    const tab = (textContent, past) => button(textContent, () => {
-      dayTotal.hide(); showingHistory = past; showingBook = false; table = undefined; asking = undefined; closing = false; armed = undefined; say(); render();
-      if (past) { day.value = today(); void loadHistory(); }
-    }, past === showingHistory && !showingBook ? '' : 'secondary');
-    const debts = button('Veresiye defteri', () => {
-      dayTotal.hide(); showingBook = true; showingHistory = false; table = undefined; asking = undefined; closing = false; armed = undefined; say(); render();
-      book.replaceChildren(el('p', { className: 'muted', textContent: 'Yükleniyor…' }));
-      void loadBook();
-    }, showingBook ? '' : 'secondary');
-    views.replaceChildren(tab('Masalar', false), tab('Kapatılan hesaplar', true), ...(role === 'owner' ? [debts] : []), ...(dayTotal ? [dayTotal.node] : []));
+    const show = (more_, past = false, debt = false) => {
+      dayTotal?.hide(); showingMore = more_; showingHistory = past; showingBook = debt;
+      table = undefined; asking = undefined; closing = false; armed = undefined; moving = undefined; say(); render();
+    };
+    const tab = (textContent, chosen, action) => button(textContent, action, chosen ? '' : 'secondary');
+    views.replaceChildren(
+      tab('Masalar', !showingMore, () => show(false)),
+      tab('Diğer', showingMore, () => show(true)));
+    more.replaceChildren(
+      tab('Kapatılan hesaplar', showingHistory, () => { show(true, true); day.value = today(); void loadHistory(); }),
+      tab('Veresiye defteri', showingBook, () => {
+        show(true, false, true);
+        book.replaceChildren(el('p', { className: 'muted', textContent: 'Yükleniyor…' }));
+        void loadBook();
+      }),
+      ...(dayTotal ? [dayTotal.node] : []));
     if (table) dayTotal?.hide();
     // Masa açıkken üstteki düğmeler gizlenir; geri dönmek için Geri düğmesi yeterli.
     views.hidden = Boolean(table);
+    more.hidden = !showingMore;
+    tools.hidden = !showingMore || showingHistory || showingBook;
     history.hidden = !showingHistory;
     book.hidden = !showingBook;
-    grid.hidden = showingHistory || showingBook || Boolean(table);
-    detail.hidden = showingHistory || showingBook || !table;
-    if (showingHistory || showingBook) return;
+    grid.hidden = showingMore || Boolean(table);
+    detail.hidden = showingMore || !table;
+    if (showingMore) return;
     if (table) renderDetail();
     else renderTables();
   }
@@ -653,7 +665,7 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
         form.reset();
       });
     };
-    root.append(el('details', {}, el('summary', { textContent: 'Menü ve fiyat düzenle' }), form));
+    tools.append(el('details', {}, el('summary', { textContent: 'Menü ve fiyat düzenle' }), form));
 
     // Personelin eklediği ve çıkardığı ürünler küçük bir pencerede anlık görünür.
     const feed = el('ul');
@@ -686,7 +698,9 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
     };
     popup.append(el('header', {}, el('b', { textContent: 'Personel hareketleri' }),
       el('button', { type: 'button', textContent: 'Kapat', onclick: closeFeed })), feed);
-    root.append(open, popup);
+    // Pencere açık kalırsa masalar ekranında da görünür.
+    tools.append(open);
+    root.append(popup);
 
     // Personel "personel" adı ve tek kullanımlık PIN ile girer. Girişte PIN hemen yenilenir.
     const todayPin = el('strong', { textContent: '…' });
@@ -710,7 +724,7 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
       void readPin();
       pinTimer = setInterval(readPin, 2000);
     };
-    root.append(staffBox);
+    tools.append(staffBox);
 
     // Üye, puan, menü ve satış kayıtlarının bir kopyasını cihaza indirir. PIN ister.
     const backup = el('form', { className: 'announcement-form' });
@@ -747,7 +761,7 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
         }
       } catch (error) { report(error.message); onError(error); }
     };
-    root.append(el('details', {}, el('summary', { textContent: 'Yedeği indir' }), backup));
+    tools.append(el('details', {}, el('summary', { textContent: 'Yedeği indir' }), backup));
   }
 
   render();
