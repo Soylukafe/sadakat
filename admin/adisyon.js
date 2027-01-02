@@ -14,6 +14,39 @@ const groupOf = name => {
   return (GROUPS.find(([, match]) => match?.test(text)) ?? GROUPS[1])[0];
 };
 
+// Arama için: büyük/küçük harf ve Türkçe karakter farkı önemsiz.
+const fold = text => (text || '').trim().toLocaleLowerCase('tr-TR')
+  .replace(/ı/g, 'i').normalize('NFD').replace(/\p{M}/gu, '');
+
+// İki kelime arasındaki harf farkı sayısı (yazım hatası için).
+function distance(a, b) {
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) next[j] = Math.min(next[j - 1] + 1, row[j] + 1, row[j - 1] + (a[i - 1] !== b[j - 1]));
+    row = next;
+  }
+  return row[b.length];
+}
+
+// Yazılan isme en yakın en fazla 6 üye: baştan eşleşen, içinde geçen, sonra benzeyen.
+function suggest(members, text) {
+  const typed = fold(text);
+  if (!typed) return [];
+  const score = m => {
+    const values = [fold(m.full_name), fold(m.username)].filter(Boolean);
+    const words = values.flatMap(v => v.split(/\s+/));
+    if (values.some(v => v.startsWith(typed))) return 0;
+    if (words.some(w => w.startsWith(typed))) return 1;
+    if (values.some(v => v.includes(typed))) return 2;
+    const slack = typed.length >= 6 ? 2 : typed.length >= 3 ? 1 : 0;
+    return slack && words.some(w => distance(typed, w.slice(0, typed.length)) <= slack) ? 3 : 9;
+  };
+  return members.map(m => [score(m), m]).filter(([s]) => s < 9)
+    .sort((a, b) => a[0] - b[0] || (a[1].full_name || a[1].username).localeCompare(b[1].full_name || b[1].username, 'tr'))
+    .slice(0, 6).map(([, m]) => m);
+}
+
 const METHODS = { nakit: 'Nakit', kredi: 'Kredi kartı' };
 const total = order => (order?.items || []).reduce((sum, i) => sum + Math.round(i.price * 100) * i.qty, 0) / 100;
 
@@ -72,8 +105,8 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
   // Toplam yalnızca PIN girilince görünür. PIN sunucuda saklanır ve orada denetlenir.
   function totalButton() {
     const label = el('span', { textContent: 'Günün toplamı' });
-    const amount = el('strong', { hidden: true });
-    const node = el('button', { type: 'button', className: 'secondary day-total' }, label, amount);
+    const node = el('button', { type: 'button', className: 'secondary day-total' }, label);
+    const amount = el('div', { className: 'day-sums', hidden: true });
     const form = el('form', { className: 'pin-form', hidden: true });
     const note = el('p', { className: 'notice', hidden: true });
     note.setAttribute('role', 'status');
@@ -82,7 +115,7 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
       const input = el('input', { type: 'password', inputMode: 'numeric', pattern: '[0-9]{4}', maxLength: 4, required: true, autocomplete: 'off' });
       return { input, field: el('label', {}, text, input) };
     };
-    const hide = () => { amount.hidden = true; amount.textContent = ''; form.hidden = true; form.replaceChildren(); tell(''); };
+    const hide = () => { amount.hidden = true; amount.replaceChildren(); form.hidden = true; form.replaceChildren(); tell(''); };
     node.onclick = async () => {
       if (!amount.hidden || !form.hidden) return hide();
       try {
@@ -102,9 +135,14 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
             }
             // Kapatılan hesaplar ekranında seçili günün, masalarda bugünün toplamı.
             const rows = await api('adisyon_history', { p_day: showingHistory ? day.value : today() });
-            const sum = total({ items: rows.map(x => ({ price: x.total, qty: 1 })) });
+            const sum = list => money(total({ items: list.map(x => ({ price: x.total, qty: 1 })) }));
+            const line = (text, list) => el('p', {}, el('span', { textContent: text }), el('strong', { textContent: sum(list) }));
+            const other = rows.filter(x => !METHODS[x.method]);
             hide();
-            amount.textContent = money(sum);
+            amount.replaceChildren(
+              ...Object.entries(METHODS).map(([code, text]) => line(text, rows.filter(x => x.method === code))),
+              ...(other.length ? [line('Belirtilmemiş', other)] : []),
+              line('Toplam', rows));
             amount.hidden = false;
           } catch (error) { tell(error.message); onError(error); }
         };
@@ -113,7 +151,7 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
         first.input.focus();
       } catch (error) { tell(error.message); onError(error); }
     };
-    return { node, panel: el('div', {}, form, note), hide };
+    return { node, panel: el('div', {}, form, note, amount), hide };
   }
 
   const say = (message = '') => { status.hidden = !message; status.textContent = message; };
@@ -284,14 +322,17 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
   // Alınan ödemenin puanı: üye adı yazılır ya da puansız geçilir.
   function pointsBox({ sum, tableName }) {
     const points = Math.floor(sum / 10);
-    const name = el('input', { maxLength: 80, autocomplete: 'off', placeholder: 'İsim veya kullanıcı adı' });
-    const list = el('datalist', { id: 'adisyon-members' },
-      ...members.map(m => el('option', { value: m.username, label: m.full_name || m.username })));
-    name.setAttribute('list', list.id);
+    const name = el('input', { maxLength: 80, autocomplete: 'off', placeholder: 'İsim yazmaya başlayın' });
+    const list = el('div', { className: 'suggestions' });
     const summary = el('p');
+    let picked;
     const member = () => {
-      const typed = name.value.trim().toLocaleLowerCase('tr-TR');
-      return typed ? members.find(m => m.username.toLocaleLowerCase('tr-TR') === typed) : undefined;
+      if (picked) return picked;
+      const typed = fold(name.value);
+      if (!typed) return undefined;
+      const byUser = members.find(m => fold(m.username) === typed);
+      const byName = members.filter(m => fold(m.full_name) === typed);
+      return byUser || (byName.length === 1 ? byName[0] : undefined);
     };
     const add = button('Puan ekle', () => {
       const found = member();
@@ -310,12 +351,16 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
     }, 'pay');
     const update = () => {
       const found = member();
+      const near = found ? [] : suggest(members, name.value);
+      list.replaceChildren(...near.map(m => button(
+        m.full_name ? `${m.full_name} · ${m.username}` : m.username,
+        () => { picked = m; name.value = m.full_name || m.username; update(); })));
       summary.textContent = found
-        ? `${found.full_name || found.username} üyesine ${points} puan eklenecek.`
-        : name.value.trim() ? 'Bu kullanıcı adıyla üye bulunamadı.' : '';
+        ? `${found.full_name || found.username} (${found.username}) üyesine ${points} puan eklenecek.`
+        : name.value.trim() && !near.length ? 'Bu isme yakın üye bulunamadı.' : '';
       add.disabled = busy || !found;
     };
-    name.oninput = update;
+    name.oninput = () => { picked = undefined; update(); };
     update();
     return el('div', { className: 'close-box' },
       el('div', { className: 'running' }, el('span', { textContent: `Ödeme alındı · ${points} puan` }), el('strong', { textContent: money(sum) })),
