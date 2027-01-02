@@ -106,7 +106,9 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
   function totalButton() {
     const label = el('span', { textContent: 'Günün toplamı' });
     const node = el('button', { type: 'button', className: 'secondary day-total' }, label);
-    const amount = el('div', { className: 'day-sums', hidden: true });
+    // Tutarlar düğmenin içinde açılır.
+    const amount = el('span', { className: 'day-sums', hidden: true });
+    node.append(amount);
     const form = el('form', { className: 'pin-form', hidden: true });
     const note = el('p', { className: 'notice', hidden: true });
     note.setAttribute('role', 'status');
@@ -136,7 +138,7 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
             // Kapatılan hesaplar ekranında seçili günün, masalarda bugünün toplamı.
             const rows = await api('adisyon_history', { p_day: showingHistory ? day.value : today() });
             const sum = list => money(total({ items: list.map(x => ({ price: x.total, qty: 1 })) }));
-            const line = (text, list) => el('p', {}, el('span', { textContent: text }), el('strong', { textContent: sum(list) }));
+            const line = (text, list) => el('span', { className: 'day-line' }, el('span', { textContent: text }), el('strong', { textContent: sum(list) }));
             const other = rows.filter(x => !METHODS[x.method]);
             hide();
             amount.replaceChildren(
@@ -151,7 +153,7 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
         first.input.focus();
       } catch (error) { tell(error.message); onError(error); }
     };
-    return { node, panel: el('div', {}, form, note, amount), hide };
+    return { node, panel: el('div', {}, form, note), hide };
   }
 
   const say = (message = '') => { status.hidden = !message; status.textContent = message; };
