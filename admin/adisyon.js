@@ -115,6 +115,35 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
       el('h3', { textContent: title }),
       el('div', { className: 'tables' }, ...TABLES.filter(t => t.code.startsWith(prefix)).map(tile)),
     ]));
+    const open = TABLES.map(t => ({ t, order: orderFor(t.code) })).filter(x => total(x.order));
+    if (role === 'owner' && open.length) grid.append(closeAll(open));
+  }
+
+  function closeAll(open) {
+    const sum = total({ items: open.flatMap(x => x.order.items) });
+    const asking = armed?.code === 'all' && armed.sum === sum;
+    const node = button(asking ? `Emin misiniz? ${open.length} masa, ${money(sum)}` : 'Tüm masaları kapat', () => {
+      if (!asking) { armed = { code: 'all', sum }; armedAt = Date.now(); return render(); }
+      if (Date.now() - armedAt < 500) return; // çift dokunuş onay sayılmaz
+      armed = undefined;
+      void act(async () => {
+        let closed = 0;
+        let paid = 0;
+        try {
+          for (const { order } of open) {
+            const items = order.items.map(i => ({ menu_id: i.menu_id, price: i.price, qty: i.qty }));
+            await api('adisyon_pay', { p_order: order.id, p_items: items, p_payer: '' });
+            closed++;
+            paid += Math.round(total(order) * 100);
+          }
+        } catch (error) {
+          throw new Error(`${closed} masa kapatıldı (${money(paid / 100)}), kalanlar açık. ${error.message}`);
+        }
+        say(`${closed} masa kapatıldı, ${money(paid / 100)} alındı.`);
+      });
+    }, asking ? 'close-all asking' : 'secondary close-all');
+    node.disabled = busy || pending > 0;
+    return node;
   }
 
   function renderDetail() {

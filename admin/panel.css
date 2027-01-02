@@ -281,3 +281,5 @@ button.pay { width: 100%; min-height: 64px; margin-top: 12px; font-size: 20px; }
 .tile { display: grid; gap: 6px; align-content: start; }
 .tables .tile button.close-table { min-height: 48px; font-size: 18px; box-shadow: none; }
 .tables .tile button.asking { background: #9b2c1f; border-color: #9b2c1f; color: #fff; font-size: 16px; }
+.close-all { width: 100%; min-height: 64px; margin: 18px 0 12px; font-size: 20px; }
+button.close-all.asking { background: #9b2c1f; border-color: #9b2c1f; color: #fff; }
