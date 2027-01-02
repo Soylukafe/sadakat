@@ -516,13 +516,22 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
           return report(data.durum === 'locked' ? 'Çok fazla yanlış deneme. 5 dakika sonra tekrar deneyin.'
             : data.durum === 'unset' ? 'Önce "Günün toplamı" ile PIN belirleyin.' : 'PIN yanlış.');
         }
-        const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }));
-        const link = el('a', { href: url, download: `soylukafe-yedek-${today()}.json` });
+        // Düz metin (.txt): tablet bu türü açabiliyor ve paylaşabiliyor.
+        const file = new File([JSON.stringify(data, null, 1)], `soylukafe-yedek-${today()}.txt`, { type: 'text/plain' });
+        const url = URL.createObjectURL(file);
+        const link = el('a', { href: url, download: file.name });
         document.body.append(link);
         link.click();
         link.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 60000);
-        report('Yedek indirildi. İndirilenler klasörüne bakın.');
+        setTimeout(() => URL.revokeObjectURL(url), 600000);
+        report('Yedek indirildi. Bulamazsanız aşağıdaki düğmeyle Drive’a kaydedin.');
+        backup.querySelector('.share-backup')?.remove();
+        if (navigator.canShare?.({ files: [file] })) {
+          backup.append(el('button', { type: 'button', className: 'share-backup', textContent: 'Drive’a kaydet / Paylaş',
+            onclick: () => navigator.share({ files: [file] }).catch(error => {
+              if (error.name !== 'AbortError') report('Paylaşılamadı. İndirilenler klasörüne bakın.');
+            }) }));
+        }
       } catch (error) { report(error.message); onError(error); }
     };
     root.append(el('details', {}, el('summary', { textContent: 'Yedeği indir' }), backup));
