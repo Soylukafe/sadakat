@@ -433,6 +433,10 @@ button.credit-toggle.chosen { background: #8a4b08; border-color: #8a4b08; color:
 /* "Diğer" sekmesi: gizli satır yer kaplamaz. */
 .tabs.views[hidden] { display: none; }
 
+/* Paket satış: sekmelerin yanında kalan genişliği kaplar. */
+.tabs.views button.package { flex: 1 1 180px; }
+.tabs.views button.package.full { background: #d65a31; border-color: #d65a31; color: #fff; }
+
 /* Masa değiştirme. */
 .move-table { width: 100%; min-height: 52px; margin: 8px 0; font-size: 1.1rem; }
 .move-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }

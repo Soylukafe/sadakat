@@ -279,7 +279,7 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
       close.disabled = busy || pending > 0;
       return el('div', { className: 'tile' }, node, close);
     };
-    grid.replaceChildren(...[...(role === 'owner' ? [['Paket satış', 'paket']] : []), ['İç', 'ic-'], ['Dış', 'dis-']].flatMap(([title, prefix]) => [
+    grid.replaceChildren(...[['İç', 'ic-'], ['Dış', 'dis-']].flatMap(([title, prefix]) => [
       el('h3', { textContent: title }),
       el('div', { className: 'tables' }, ...TABLES.filter(t => t.code.startsWith(prefix)).map(tile)),
     ]));
@@ -294,6 +294,15 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
     const node = button('Tüm masaları kapat', () => { armed = { code: 'all', sum }; armedAt = Date.now(); render(); }, 'secondary close-all');
     node.disabled = busy || pending > 0;
     return node;
+  }
+
+  function packageButton(show) {
+    const full = total(orderFor('paket'));
+    return button(full ? 'Paket satış · Dolu' : 'Paket satış', () => {
+      show(false);
+      table = TABLES.find(t => t.code === 'paket');
+      render();
+    }, full ? 'package full' : 'secondary package');
   }
 
   // Hızlı kapatma: ekranın ortasında küçük pencerede ödeme şekli sorulur.
@@ -614,7 +623,9 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
     const tab = (textContent, chosen, action) => button(textContent, action, chosen ? '' : 'secondary');
     views.replaceChildren(
       tab('Masalar', !showingMore, () => show(false)),
-      tab('Diğer', showingMore, () => show(true)));
+      tab('Diğer', showingMore, () => show(true)),
+      // Paket satış, sekmelerin yanında uzun düğmedir.
+      ...(role === 'owner' ? [packageButton(show)] : []));
     more.replaceChildren(
       tab('Kapatılan hesaplar', showingHistory, () => { show(true, true); day.value = today(); void loadHistory(); }),
       tab('Veresiye defteri', showingBook, () => {
