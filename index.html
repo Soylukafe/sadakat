@@ -509,8 +509,8 @@ function enter(d){const m=d.member;details(d);$("auth").classList.add("hidden");
 $("refresh").onclick=()=>location.reload();
 $("tabLogin").onclick=()=>{$("tabLogin").classList.add("active");$("tabSignup").classList.remove("active");$("login").classList.remove("hidden");$("signup").classList.add("hidden");$("authMsg").classList.add("hidden");};
 $("tabSignup").onclick=()=>{$("tabSignup").classList.add("active");$("tabLogin").classList.remove("active");$("signup").classList.remove("hidden");$("login").classList.add("hidden");$("authMsg").classList.add("hidden");};
-$("signupBtn").onclick=async()=>{try{const d=await request({action:"signup",full_name:$("fullName").value,username:$("newUser").value,pin:$("newPin").value});token=d.token;localStorage.setItem("soylu_token",token);enter(d);}catch(e){message(e.message);}};
-$("loginBtn").onclick=async()=>{try{const d=await request({action:"login",username:$("loginUser").value,pin:$("loginPin").value});token=d.token;localStorage.setItem("soylu_token",token);enter(d);}catch(e){message(e.message);}};
+$("signupBtn").onclick=async()=>{$("signupBtn").disabled=true;try{const d=await request({action:"signup",full_name:$("fullName").value,username:$("newUser").value,pin:$("newPin").value});token=d.token;localStorage.setItem("soylu_token",token);enter(d);}catch(e){message(e.message);}finally{$("signupBtn").disabled=false;}};
+$("loginBtn").onclick=async()=>{$("loginBtn").disabled=true;try{const d=await request({action:"login",username:$("loginUser").value,pin:$("loginPin").value});token=d.token;localStorage.setItem("soylu_token",token);enter(d);}catch(e){message(e.message);}finally{$("loginBtn").disabled=false;}};
 $("logout").onclick=async()=>{try{await request({action:"logout",token});}catch(e){}localStorage.removeItem("soylu_token");token="";$("member").classList.add("hidden");$("auth").classList.remove("hidden");};
 // Üye olmayanlar da hediyeleri görür; liste alınamazsa bölüm gizli kalır.
 (async()=>{try{

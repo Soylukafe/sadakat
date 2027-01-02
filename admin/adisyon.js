@@ -73,6 +73,7 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
   let pending = 0; // sunucuya henüz işlenmemiş dokunuşlar
   let version = 0;
   let queue = Promise.resolve();
+  let refreshError; // yenileme hatası, bağlantı gelince silinir
 
   const status = el('p', { className: 'notice', hidden: true });
   status.setAttribute('role', 'status');
@@ -223,9 +224,12 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
       // Bu arada yeni dokunuş olduysa eski cevap ekrandakini ezmesin.
       if (pending || seen !== version) return;
       state = next;
+      if (refreshError && status.textContent === refreshError) say();
+      refreshError = undefined;
       if (root.isConnected) render();
     } catch (error) {
       if (!root.isConnected) return;
+      refreshError = error.message;
       say(error.message);
       onError(error);
     }
