@@ -2,6 +2,8 @@ const money = value => `${new Intl.NumberFormat('tr-TR').format(value)} ₺`;
 const TABLES = [
   ...Array.from({ length: 9 }, (_, i) => ({ code: `ic-${i + 1}`, name: `İç ${i + 1}` })),
   ...Array.from({ length: 7 }, (_, i) => ({ code: `dis-${i + 1}`, name: `Dış ${i + 1}` })),
+  // Paket satış masa gibi çalışır: ürün eklenir, hesap alınır.
+  { code: 'paket', name: 'Paket' },
 ];
 // Ürün adına göre tür; ilk eşleşen kazanır, hiçbiri değilse "Tabak Yemekler".
 const GROUPS = [
@@ -260,7 +262,7 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
     const tableButton = t => {
       const sum = total(orderFor(t.code));
       const node = button('', () => { table = t; closing = false; armed = undefined; say(); render(); }, sum ? '' : 'secondary');
-      node.append(el('span', { textContent: t.name }), el('small', { textContent: !sum ? 'Boş' : role === 'owner' ? money(sum) : 'Dolu' }));
+      node.append(el('span', { textContent: t.name }), el('small', { textContent: !sum ? (t.code === 'paket' ? 'Yeni satış' : 'Boş') : role === 'owner' ? money(sum) : 'Dolu' }));
       return node;
     };
     // Masalar ekranından hesabın tamamını alır. Ödeme şekli seçilmeden hesap kapanmaz.
@@ -273,7 +275,7 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
       close.disabled = busy || pending > 0;
       return el('div', { className: 'tile' }, node, close);
     };
-    grid.replaceChildren(...[['İç', 'ic-'], ['Dış', 'dis-']].flatMap(([title, prefix]) => [
+    grid.replaceChildren(...[...(role === 'owner' ? [['Paket satış', 'paket']] : []), ['İç', 'ic-'], ['Dış', 'dis-']].flatMap(([title, prefix]) => [
       el('h3', { textContent: title }),
       el('div', { className: 'tables' }, ...TABLES.filter(t => t.code.startsWith(prefix)).map(tile)),
     ]));
@@ -399,7 +401,7 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
         button('Evet, birleştir', () => go(target, true), 'close-method'), cancel];
     } else {
       body = [el('p', { textContent: 'Hangi masaya geçtiler?' }),
-        el('div', { className: 'move-grid' }, ...TABLES.filter(t => t.code !== from.code).map(t => {
+        el('div', { className: 'move-grid' }, ...TABLES.filter(t => t.code !== from.code && (role === 'owner' || t.code !== 'paket')).map(t => {
           const full = total(orderFor(t.code));
           const node = button(t.name, () => { if (full) { moving.to = t; render(); } else go(t, false); }, full ? 'full' : 'secondary');
           if (full) node.append(el('small', { textContent: 'Dolu' }));
