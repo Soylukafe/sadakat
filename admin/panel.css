@@ -283,3 +283,7 @@ button.pay { width: 100%; min-height: 64px; margin-top: 12px; font-size: 20px; }
 .tables .tile button.asking { background: #9b2c1f; border-color: #9b2c1f; color: #fff; font-size: 16px; }
 .close-all { width: 100%; min-height: 64px; margin: 18px 0 12px; font-size: 20px; }
 button.close-all.asking { background: #9b2c1f; border-color: #9b2c1f; color: #fff; }
+
+.views { margin-bottom: 16px; }
+.day-total { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 16px; padding: 14px 16px; border: 2px solid var(--ink); border-radius: 12px; font-size: 1.2rem; }
+.day-total strong { font-size: 2rem; }

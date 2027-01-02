@@ -28,7 +28,35 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
   status.setAttribute('role', 'status');
   const grid = el('div');
   const detail = el('div', { hidden: true });
-  root.replaceChildren(el('h2', { textContent: 'Adisyon' }), status, grid, detail);
+  // Kapatılan hesaplar ve tutarları yalnızca yöneticiye gösterilir (sunucu da denetler).
+  const history = el('div', { hidden: true });
+  const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(new Date());
+  const day = el('input', { type: 'date', value: today() });
+  const records = el('div');
+  history.append(el('label', {}, 'Gün', day), records);
+  const views = el('div', { className: 'tabs views' });
+  let showingHistory = false;
+  root.replaceChildren(el('h2', { textContent: 'Adisyon' }), ...(role === 'owner' ? [views] : []), status, grid, detail, history);
+
+  async function loadHistory() {
+    const asked = day.value;
+    records.replaceChildren(el('p', { className: 'muted', textContent: 'Yükleniyor…' }));
+    try {
+      const rows = await api('adisyon_history', { p_day: asked });
+      if (asked !== day.value) return;
+      const sum = total({ items: rows.map(x => ({ price: x.total, qty: 1 })) });
+      records.replaceChildren(
+        el('ul', { className: 'history' }, ...(rows.length ? rows.map(x => el('li', { className: 'reward-row' },
+          el('span', { className: 'line-name', textContent: TABLES.find(t => t.code === x.table)?.name || x.table },
+            el('small', { textContent: [new Date(x.closed_at).toLocaleTimeString('tr-TR', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit' }), x.payer].filter(Boolean).join(' · ') })),
+          el('strong', { textContent: money(x.total) }))) : [el('li', { className: 'muted', textContent: 'Bu gün kapatılan hesap yok.' })])),
+        el('div', { className: 'day-total' }, el('span', { textContent: 'Günün toplamı' }), el('strong', { textContent: money(sum) })));
+    } catch (error) {
+      records.replaceChildren(el('p', { className: 'notice', textContent: error.message }));
+      onError(error);
+    }
+  }
+  day.onchange = () => { if (day.value) void loadHistory(); };
 
   const say = (message = '') => { status.hidden = !message; status.textContent = message; };
   const orderFor = code => state.orders.find(o => o.table === code);
@@ -88,7 +116,7 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
     const tableButton = t => {
       const sum = total(orderFor(t.code));
       const node = button('', () => { table = t; closing = false; armed = undefined; say(); render(); }, sum ? '' : 'secondary');
-      node.append(el('span', { textContent: t.name }), el('small', { textContent: sum ? money(sum) : 'Boş' }));
+      node.append(el('span', { textContent: t.name }), el('small', { textContent: !sum ? 'Boş' : role === 'owner' ? money(sum) : 'Dolu' }));
       return node;
     };
     // Masalar ekranından hesabın tamamını alır. Yanlış dokunmaya karşı iki dokunuş ister.
@@ -105,7 +133,7 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
         void act(async () => {
           const items = order.items.map(i => ({ menu_id: i.menu_id, price: i.price, qty: i.qty }));
           await api('adisyon_pay', { p_order: order.id, p_items: items, p_payer: '' });
-          say(`${t.name}: ${money(sum)} alındı, masa kapatıldı.`);
+          say(`${t.name} kapatıldı.`);
         });
       }, asking ? 'close-table asking' : 'secondary close-table');
       close.disabled = busy || pending > 0;
@@ -139,7 +167,7 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
         } catch (error) {
           throw new Error(`${closed} masa kapatıldı (${money(paid / 100)}), kalanlar açık. ${error.message}`);
         }
-        say(`${closed} masa kapatıldı, ${money(paid / 100)} alındı.`);
+        say(`${closed} masa kapatıldı.`);
       });
     }, asking ? 'close-all asking' : 'secondary close-all');
     node.disabled = busy || pending > 0;
@@ -155,7 +183,7 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
       // Menüden kalkan veya fiyatı değişen satıra ekleme yapılmaz.
       plus.disabled = busy || !state.menu.some(m => m.id === item.menu_id && Number(m.price) === Number(item.price));
       return el('li', { className: 'reward-row' },
-        el('span', { className: 'line-name', textContent: item.name }, el('small', { textContent: money(item.price * item.qty) })),
+        el('span', { className: 'line-name', textContent: item.name }, ...(role === 'owner' ? [el('small', { textContent: money(item.price * item.qty) })] : [])),
         el('span', { className: 'qty' }, button('−', () => change(product, -1)),
           el('strong', { className: 'count', textContent: item.qty }), plus));
     });
@@ -177,7 +205,7 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
     const head = el('div', { className: 'order-head' },
       button('←', () => { table = undefined; say(); render(); }),
       el('h3', { textContent: table.name }),
-      el('strong', { className: 'order-total', textContent: money(sum) }));
+      ...(role === 'owner' ? [el('strong', { className: 'order-total', textContent: money(sum) })] : []));
     let pay = [];
     // Garson yalnızca ürün ekler ve çıkarır; hesabı yönetici alır.
     if (role === 'owner' && sum && !closing) {
@@ -279,8 +307,15 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
 
   let category;
   function render() {
-    grid.hidden = Boolean(table);
-    detail.hidden = !table;
+    const tab = (textContent, past) => button(textContent, () => {
+      showingHistory = past; table = undefined; closing = false; armed = undefined; say(); render();
+      if (past) { day.value = today(); void loadHistory(); }
+    }, past === showingHistory ? '' : 'secondary');
+    views.replaceChildren(tab('Masalar', false), tab('Kapatılan hesaplar', true));
+    history.hidden = !showingHistory;
+    grid.hidden = showingHistory || Boolean(table);
+    detail.hidden = showingHistory || !table;
+    if (showingHistory) return;
     if (table) renderDetail();
     else renderTables();
   }
