@@ -283,8 +283,8 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
       return el('div', { className: 'tile' }, node, close);
     };
     grid.replaceChildren(...[['İç', 'ic-'], ['Dış', 'dis-']].flatMap(([title, prefix]) => [
-      el('h3', { textContent: title }),
-      el('div', { className: 'tables' }, ...TABLES.filter(t => t.code.startsWith(prefix)).map(tile)),
+      el('h3', { className: `area ${prefix}`, textContent: title }),
+      el('div', { className: `tables ${prefix}` }, ...TABLES.filter(t => t.code.startsWith(prefix)).map(tile)),
     ]));
     const open = TABLES.map(t => ({ t, order: orderFor(t.code) })).filter(x => total(x.order));
     if (role === 'owner' && open.length) grid.append(closeAll(open));

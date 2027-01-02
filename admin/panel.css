@@ -473,3 +473,10 @@ body.has-rail main { min-height: 100svh; padding-block: 12px; width: min(100% - 
 /* Hesap ekranı: Tümünü seç ve sondaki Puan ekle. */
 .close-box button.select-all { width: 100%; min-height: 96px; margin-block: 10px; font-size: 1.9rem; background: #14252e; border-color: #14252e; color: #fff; }
 button.ask-points { display: block; width: 100%; min-height: 60px; margin-top: 14px; font-size: 1.2rem; }
+
+/* İç masalar mavi, dış masalar mor. Dolu masa turuncu kalır. */
+h3.area { padding: 8px 14px; border-radius: 10px; color: #fff; font-size: 1.4rem; }
+h3.area.ic- { background: #0f5f8a; }
+h3.area.dis- { background: #6a3d9a; }
+.tables.ic- .tile > button.secondary:not(.close-table) { background: #dff0fa; border-color: #0f5f8a; color: #0b4766; }
+.tables.dis- .tile > button.secondary:not(.close-table) { background: #efe6fa; border-color: #6a3d9a; color: #4a2870; }

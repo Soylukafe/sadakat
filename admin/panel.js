@@ -1,4 +1,4 @@
-import { mountAdisyon } from './adisyon.js?v=54';
+import { mountAdisyon } from './adisyon.js?v=55';
 
 const main = document.querySelector('main');
 const signin = document.querySelector('.signin');
