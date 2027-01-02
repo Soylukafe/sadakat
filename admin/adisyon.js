@@ -262,7 +262,6 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
       return node;
     });
     const products = el('div', { className: category === 'Yemekler' ? 'products by-type' : 'products' }, ...tiles);
-    products.style.setProperty('--rows', Math.ceil(tiles.length / 3));
 
     const head = el('div', { className: 'order-head' },
       button('← Geri', () => { table = undefined; asking = undefined; say(); render(); }),
