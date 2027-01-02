@@ -502,11 +502,18 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
     // Personel "personel" adı ve bu PIN ile girer. PIN değişince eski girişler kapanır.
     const staff = el('form', { className: 'announcement-form' });
     staff.innerHTML = `
+      <p class="today-pin">Bugünün personel PIN’i: <strong>…</strong></p>
+      <p class="muted">Her sabah 06:00’da kendiliğinden değişir; personel yeni PIN ile tekrar girer.</p>
       <div class="field"><label>Yeni personel PIN’i (4 rakam)<input name="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="new-password" required></label></div>
       <div class="field"><label>PIN tekrar<input name="again" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="new-password" required></label></div>
       <button type="submit">Personel PIN’ini kaydet</button>
       <p class="notice" role="status" hidden></p>`;
-    const staffNote = staff.querySelector('p');
+    const staffNote = staff.querySelector('.notice');
+    const todayPin = staff.querySelector('.today-pin strong');
+    const showPin = async () => {
+      try { todayPin.textContent = (await api('adisyon_staff_today_pin')) || 'belirlenmedi'; }
+      catch (error) { todayPin.textContent = 'okunamadı'; onError(error); }
+    };
     const staffSay = text => { staffNote.textContent = text; staffNote.hidden = false; };
     staff.onsubmit = async event => {
       event.preventDefault();
@@ -515,10 +522,14 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
       try {
         await api('adisyon_staff_set_pin', { p_pin: pin.value });
         staff.reset();
+        void showPin();
         staffSay('Kaydedildi. Personel, kullanıcı adı "personel" ve bu PIN ile girebilir.');
       } catch (error) { staffSay(error.message); onError(error); }
     };
-    root.append(el('details', {}, el('summary', { textContent: 'Personel PIN’i belirle' }), staff));
+    const staffBox = el('details', {}, el('summary', { textContent: 'Personel PIN’i belirle' }), staff);
+    // Bölüm her açıldığında güncel PIN okunur.
+    staffBox.ontoggle = () => { if (staffBox.open) void showPin(); };
+    root.append(staffBox);
 
     // Üye, puan, menü ve satış kayıtlarının bir kopyasını cihaza indirir. PIN ister.
     const backup = el('form', { className: 'announcement-form' });
