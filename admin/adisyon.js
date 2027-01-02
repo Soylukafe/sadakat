@@ -248,7 +248,7 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
     }));
 
     const head = el('div', { className: 'order-head' },
-      button('←', () => { table = undefined; asking = undefined; say(); render(); }),
+      button('← Geri', () => { table = undefined; asking = undefined; say(); render(); }),
       el('h3', { textContent: table.name }),
       ...(role === 'owner' ? [el('strong', { className: 'order-total', textContent: money(sum) })] : []));
     let pay = [];
@@ -393,7 +393,7 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
       if (past) { day.value = today(); void loadHistory(); }
     }, past === showingHistory ? '' : 'secondary');
     views.replaceChildren(tab('Masalar', false), tab('Kapatılan hesaplar', true));
-    // Masa açıkken üstteki düğmeler gizlenir; geri dönmek için ← yeterli.
+    // Masa açıkken üstteki düğmeler gizlenir; geri dönmek için Geri düğmesi yeterli.
     views.hidden = Boolean(table);
     history.hidden = !showingHistory;
     grid.hidden = showingHistory || Boolean(table);
