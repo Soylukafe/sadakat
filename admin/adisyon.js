@@ -336,14 +336,14 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
     }, 'close-method'));
     nodes.forEach(n => { n.disabled = busy || pending > 0; });
     const cancel = () => button('Vazgeç', () => { armed = undefined; render(); }, 'secondary close-cancel');
-    // Tüm masaları kapatmak ayrıca onay ister.
-    if (all && !armed.sure) {
+    // Her kapatma önce onay ister.
+    if (!armed.sure) {
       const confirm = el('div', { className: 'close-popup' },
-        el('h3', { textContent: 'Tüm masalar kapatılsın mı?' }),
-        el('strong', { textContent: `${list.length} masa` }),
-        el('p', { textContent: `Toplam ${money(sum)}. Emin misiniz?` }),
+        el('h3', { textContent: all ? 'Tüm masalar kapatılsın mı?' : `${list[0].t.name} kapatılsın mı?` }),
+        el('strong', { textContent: all ? `${list.length} masa` : money(sum) }),
+        el('p', { textContent: all ? `Toplam ${money(sum)}. Emin misiniz?` : 'Emin misiniz?' }),
         cancel(),
-        button('Evet, hepsini kapat', () => {
+        button(all ? 'Evet, hepsini kapat' : 'Evet, kapat', () => {
           if (Date.now() - armedAt < 500) return; // çift dokunuş onay sayılmaz
           armed.sure = true; armedAt = Date.now(); render();
         }, 'close-danger'));
