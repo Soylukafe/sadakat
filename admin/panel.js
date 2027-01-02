@@ -1,4 +1,4 @@
-import { mountAdisyon } from './adisyon.js?v=41';
+import { mountAdisyon } from './adisyon.js?v=42';
 
 const main = document.querySelector('main');
 const signin = document.querySelector('.signin');
@@ -230,7 +230,7 @@ async function staffLogin(pin) {
     return;
   }
   throw failure(result.durum === 'locked' ? 'Çok fazla yanlış deneme. 5 dakika sonra tekrar deneyin.'
-    : result.durum === 'unset' ? 'Personel PIN’i henüz belirlenmedi.' : 'PIN yanlış.', 400);
+    : result.durum === 'unset' ? 'Personel PIN’i henüz belirlenmedi.' : 'PIN yanlış ya da daha önce kullanılmış. Yeni PIN’i yöneticiden isteyin.', 400);
 }
 
 // Personel yalnızca adisyonu görür.

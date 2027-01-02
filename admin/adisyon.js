@@ -641,16 +641,27 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
       el('button', { type: 'button', textContent: 'Kapat', onclick: closeFeed })), feed);
     root.append(open, popup);
 
-    // Personel "personel" adı ve günün PIN'i ile girer. PIN her sabah kendiliğinden atanır.
+    // Personel "personel" adı ve tek kullanımlık PIN ile girer. Girişte PIN hemen yenilenir.
     const todayPin = el('strong', { textContent: '…' });
-    const staffBox = el('details', {}, el('summary', { textContent: 'Bugünün personel PIN’i' }),
+    const staffBox = el('details', {}, el('summary', { textContent: 'Personel giriş PIN’i' }),
       el('p', { className: 'today-pin' }, 'Kullanıcı adı: personel', todayPin),
-      el('p', { className: 'muted', textContent: 'Her sabah 06:00’da kendiliğinden değişir; personel yeni PIN ile tekrar girer.' }));
-    // Bölüm her açıldığında güncel PIN okunur.
-    staffBox.ontoggle = async () => {
-      if (!staffBox.open) return;
+      el('p', { className: 'muted', textContent: 'PIN tek kullanımlıktır: biri girince hemen yenisi çıkar. Her sabah 06:00’da personel girişleri kapanır.' }));
+    let pinTimer, reading = false;
+    const readPin = async () => {
+      if (!staffBox.isConnected || !staffBox.open) return clearInterval(pinTimer);
+      if (document.hidden || reading) return;
+      reading = true;
       try { todayPin.textContent = (await api('adisyon_staff_today_pin')) || 'henüz atanmadı'; }
       catch (error) { todayPin.textContent = 'okunamadı'; onError(error); }
+      finally { reading = false; }
+    };
+    // Bölüm açık kaldıkça PIN güncel tutulur.
+    staffBox.ontoggle = () => {
+      clearInterval(pinTimer);
+      if (!staffBox.open) return;
+      todayPin.textContent = '…';
+      void readPin();
+      pinTimer = setInterval(readPin, 2000);
     };
     root.append(staffBox);
 
