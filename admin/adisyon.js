@@ -17,6 +17,7 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
   let state = { menu: [], orders: [] };
   let table;
   let members = [];
+  let asking;
   let busy = false;
   let closing = false;
   let armed; // ilk dokunuşta onay bekleyen masa
@@ -247,7 +248,7 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
     }));
 
     const head = el('div', { className: 'order-head' },
-      button('←', () => { table = undefined; say(); render(); }),
+      button('←', () => { table = undefined; asking = undefined; say(); render(); }),
       el('h3', { textContent: table.name }),
       ...(role === 'owner' ? [el('strong', { className: 'order-total', textContent: money(sum) })] : []));
     let pay = [];
@@ -259,22 +260,60 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
     }
     const list = el('ul', { className: 'history' },
       ...(lines.length ? lines : [el('li', { className: 'muted', textContent: 'Henüz ürün yok.' })]));
-    detail.replaceChildren(head, ...(closing ? [sum ? closeBox(order) : el('p', { className: 'paid', textContent: 'Hesabın tamamı alındı.' })] : [tabs, products, list, ...pay]));
+    detail.replaceChildren(head, ...(closing ? [asking ? pointsBox(asking) : sum ? closeBox(order) : el('p', { className: 'paid', textContent: 'Hesabın tamamı alındı.' })] : [tabs, products, list, ...pay]));
+  }
+
+  // Alınan ödemenin puanı: üye adı yazılır ya da puansız geçilir.
+  function pointsBox({ sum, tableName }) {
+    const points = Math.floor(sum / 10);
+    const name = el('input', { maxLength: 80, autocomplete: 'off', placeholder: 'İsim veya kullanıcı adı' });
+    const list = el('datalist', { id: 'adisyon-members' },
+      ...members.map(m => el('option', { value: m.username, label: m.full_name || m.username })));
+    name.setAttribute('list', list.id);
+    const summary = el('p');
+    const member = () => {
+      const typed = name.value.trim().toLocaleLowerCase('tr-TR');
+      return typed ? members.find(m => m.username.toLocaleLowerCase('tr-TR') === typed) : undefined;
+    };
+    const add = button('Puan ekle', () => {
+      const found = member();
+      if (!found) return;
+      const who = found.full_name || found.username;
+      void act(async () => {
+        const done = `${tableName}: ${money(sum)} alındı.`;
+        try {
+          await addPoints(found.id, points, `${money(sum)} alışveriş – ${tableName}`);
+          say(`${done} ${who}: +${points} puan.`);
+        } catch {
+          say(`${done} Puan doğrulanamadı. ${who} üyesinin puan geçmişine bakın; yoksa ${points} puanı elle ekleyin.`);
+        }
+        finishPoints();
+      });
+    }, 'pay');
+    const update = () => {
+      const found = member();
+      summary.textContent = found
+        ? `${found.full_name || found.username} üyesine ${points} puan eklenecek.`
+        : name.value.trim() ? 'Bu kullanıcı adıyla üye bulunamadı.' : '';
+      add.disabled = busy || !found;
+    };
+    name.oninput = update;
+    update();
+    return el('div', { className: 'close-box' },
+      el('div', { className: 'running' }, el('span', { textContent: `Ödeme alındı · ${points} puan` }), el('strong', { textContent: money(sum) })),
+      el('label', {}, 'Puan kimin?', name), list, summary, add,
+      button('Puansız geç', () => { finishPoints(); render(); }));
+  }
+
+  // Masada ürün kaldıysa hesap ekranında kalınır, kalmadıysa masalara dönülür.
+  function finishPoints() {
+    asking = undefined;
+    if (!state.orders.some(o => o.table === table?.code && o.items.length)) { table = undefined; closing = false; }
   }
 
   function closeBox(order) {
     const box = el('div', { className: 'close-box' });
-    const name = el('input', { maxLength: 80, autocomplete: 'off', placeholder: 'Boş bırakılabilir' });
-    const label = el('label', {}, addPoints ? 'İsim veya kullanıcı adı' : 'İsim', name);
-    box.append(label);
-    if (addPoints) {
-      const list = el('datalist', { id: 'adisyon-members' },
-        ...members.map(m => el('option', { value: m.username, label: m.full_name || m.username })));
-      name.setAttribute('list', list.id);
-      box.append(list);
-    }
     const picks = order.items.map(item => ({ item, qty: 0 }));
-    const summary = el('p');
     const confirm = button('', () => {}, 'pay');
     const amount = el('strong');
     const running = el('div', { className: 'running' }, el('span', { textContent: 'Bu kişinin hesabı' }), amount);
@@ -294,18 +333,9 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
       return { code, node };
     });
     const methods = el('div', { className: 'methods' }, el('span', { textContent: 'Ödeme şekli' }), ...choices.map(c => c.node));
-    const member = () => {
-      const typed = name.value.trim().toLocaleLowerCase('tr-TR');
-      return typed ? members.find(m => m.username.toLocaleLowerCase('tr-TR') === typed) : undefined;
-    };
     const selected = () => total({ items: picks.map(p => ({ price: p.item.price, qty: p.qty })) });
     const update = () => {
       const sum = selected();
-      const points = Math.floor(sum / 10);
-      const found = member();
-      summary.textContent = !addPoints ? '' : found
-        ? `${found.full_name || found.username} üyesine ${points} puan eklenecek.`
-        : name.value.trim() ? 'Bu kullanıcı adıyla üye yok, puan eklenmeyecek.' : '';
       amount.textContent = money(sum);
       confirm.textContent = sum && !method ? 'Ödeme şeklini seçin' : `${money(sum)} alındı`;
       confirm.disabled = busy || !sum || !method;
@@ -337,37 +367,29 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
       rows.forEach(r => { r.pick.qty = r.pick.item.qty; r.draw(); });
       update();
     }));
-    name.oninput = update;
     confirm.onclick = () => {
-      const found = member();
       const sum = selected();
-      const points = Math.floor(sum / 10);
-      const payer = name.value.trim();
       const items = picks.filter(p => p.qty).map(p => ({ menu_id: p.item.menu_id, price: p.item.price, qty: p.qty }));
       const tableName = table.name;
       void act(async () => {
-        await api('adisyon_pay', { p_order: order.id, p_items: items, p_payer: found?.username || payer, p_method: method });
-        // Geri tuşuna basılana kadar hesap ekranında kalınır.
-        const done = `${tableName}: ${money(sum)} alındı (${METHODS[method]}).`;
-        if (!found || !addPoints || !points) return say(done);
-        const who = found.full_name || found.username;
-        try {
-          await addPoints(found.id, points, `${money(sum)} alışveriş – ${tableName}`);
-          say(`${done} ${who}: +${points} puan.`);
-        } catch {
-          say(`${done} Puan doğrulanamadı. ${who} üyesinin puan geçmişine bakın; yoksa ${points} puanı elle ekleyin.`);
+        await api('adisyon_pay', { p_order: order.id, p_items: items, p_payer: '', p_method: method });
+        say(`${tableName}: ${money(sum)} alındı (${METHODS[method]}).`);
+        // Ödeme alındıktan sonra puan için isim sorulur.
+        if (addPoints && Math.floor(sum / 10)) {
+          if (loadMembers) members = await loadMembers().catch(() => members);
+          asking = { sum, tableName };
         }
       });
     };
     update();
-    box.append(running, summary, methods, confirm, button('Vazgeç', () => { closing = false; render(); }));
+    box.append(running, methods, confirm, button('Vazgeç', () => { closing = false; render(); }));
     return box;
   }
 
   let category;
   function render() {
     const tab = (textContent, past) => button(textContent, () => {
-      showingHistory = past; table = undefined; closing = false; armed = undefined; say(); render();
+      showingHistory = past; table = undefined; asking = undefined; closing = false; armed = undefined; say(); render();
       if (past) { day.value = today(); void loadHistory(); }
     }, past === showingHistory ? '' : 'secondary');
     views.replaceChildren(tab('Masalar', false), tab('Kapatılan hesaplar', true));

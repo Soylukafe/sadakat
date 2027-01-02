@@ -1,11 +1,11 @@
 :root {
   color-scheme: light;
-  --cream: #f8f4ec;
-  --paper: #fffdf9;
-  --ink: #2f241c;
-  --muted: #6e6255;
-  --gold: #795726;
-  --line: #e2d5bf;
+  --cream: #f2f6f8;
+  --paper: #ffffff;
+  --ink: #14252e;
+  --muted: #55666f;
+  --gold: #0f5e73;
+  --line: #cfdde3;
   --serif: 'Playfair Display', Georgia, serif;
   --sans: 'DM Sans', system-ui, sans-serif;
 }
@@ -15,7 +15,7 @@
 
 body {
   margin: 0;
-  background: radial-gradient(ellipse at 12% 10%, #f0e6d6, transparent 50%), var(--cream);
+  background: radial-gradient(ellipse at 12% 10%, #dcedf1, transparent 50%), var(--cream);
   color: var(--ink);
   font: 16px/1.5 var(--sans);
 }
@@ -48,7 +48,7 @@ body {
   place-items: center;
   width: 31px;
   aspect-ratio: 1;
-  border: 1px solid #b29059;
+  border: 1px solid #5b93a3;
   border-radius: 50%;
   color: var(--gold);
   font: italic 500 19px/1 var(--serif);
@@ -84,7 +84,7 @@ main {
   min-height: 220px;
   padding: 25px;
   border-bottom: 1px solid var(--line);
-  background: radial-gradient(ellipse at center, #fffaf0, #f2e7d5);
+  background: radial-gradient(ellipse at center, #ffffff, #e3eff3);
   text-align: center;
 }
 
@@ -112,7 +112,7 @@ h2 { font-size: clamp(25px, 5vw, 33px); }
   justify-content: center;
   gap: 9px;
   margin-top: 20px;
-  color: #aa8549;
+  color: #d65a31;
 }
 
 .ornament::before,
@@ -120,7 +120,7 @@ h2 { font-size: clamp(25px, 5vw, 33px); }
 .ornament span { width: 5px; height: 5px; border: 1px solid currentColor; transform: rotate(45deg); }
 
 .signin-content { padding: clamp(22px, 5vw, 54px); }
-.notice { margin: 16px 0 20px; padding: 11px 13px; border: 1px solid #dcc9a8; border-radius: 7px; background: #f8efe0; color: #62481f; font-size: 14px; }
+.notice { margin: 16px 0 20px; padding: 11px 13px; border: 1px solid #b9d5dd; border-radius: 7px; background: #e6f3f6; color: #0f4656; font-size: 14px; }
 .muted { color: var(--muted); }
 
 fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
@@ -132,8 +132,8 @@ input, select, textarea {
   width: 100%;
   min-height: 46px;
   padding: 9px 11px;
-  border: 1px solid #ab9169;
-  background: #fffefa;
+  border: 1px solid #8fb0bb;
+  background: #ffffff;
   color: var(--ink);
 }
 
@@ -152,8 +152,8 @@ button {
 
 .secondary { background: var(--paper); color: var(--gold); }
 :is(a, input, select, textarea, button):focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
-input:disabled { border-color: var(--line); background: #f5eee2; }
-button:disabled { border-color: #d8c5a7; background: #e8d9c1; color: #695338; cursor: default; }
+input:disabled { border-color: var(--line); background: #eef3f5; }
+button:disabled { border-color: #c3d3d9; background: #d9e5e9; color: #4d626b; cursor: default; }
 .signin fieldset { display: grid; gap: 13px; }
 .signin button { margin-top: 4px; }
 
@@ -214,7 +214,7 @@ h3 { margin: 22px 0 0; font: 600 20px/1.2 var(--serif); }
 .tables, .products { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin-top: 14px; }
 .products { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); margin-bottom: 12px; }
 .products button { position: relative; min-height: 76px; padding: 8px 6px; line-height: 1.25; overflow-wrap: anywhere; }
-.products .chosen { border-width: 2px; background: #f8efe0; }
+.products .chosen { border-width: 2px; background: #e6f3f6; }
 .products b { position: absolute; top: -7px; right: -5px; min-width: 24px; border-radius: 12px; background: var(--gold); color: var(--paper); font-size: 13px; line-height: 24px; }
 .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .tabs button { padding-inline: 12px; }
@@ -234,7 +234,7 @@ summary { padding-block: 12px; font-weight: 700; cursor: pointer; }
 button.pay { width: 100%; min-height: 64px; margin-top: 12px; font-size: 20px; }
 .pick .take { flex: 1; display: grid; gap: 2px; min-height: 60px; text-align: left; font-size: 16px; }
 .take small { color: inherit; }
-.take.chosen { border-width: 2px; background: #f8efe0; }
+.take.chosen { border-width: 2px; background: #e6f3f6; }
 .close-box .running { flex-basis: 100%; padding: 12px; border: 2px solid var(--gold); border-radius: 10px; background: var(--cream); text-align: center; }
 .running span { display: block; font-size: 16px; font-weight: 600; }
 .running strong { font: 700 48px/1.15 var(--serif); color: var(--gold); }
@@ -256,7 +256,7 @@ button.pay { width: 100%; min-height: 64px; margin-top: 12px; font-size: 20px; }
 .tables { gap: 12px; }
 .tables button { min-height: 92px; border-width: 2px; border-radius: 12px; font-size: 20px; }
 .tables small { font-size: 15px; }
-.tables button:not(.secondary) { box-shadow: 0 4px 10px rgb(60 40 15 / .3); }
+.tables button:not(.secondary) { box-shadow: 0 4px 10px rgb(10 50 65 / .25); }
 .tables button:not(.secondary) small { font-size: 18px; font-weight: 700; }
 .order-head h3 { font-size: 30px; }
 .pick .minus { min-width: 60px; min-height: 60px; font-size: 30px; }
@@ -294,3 +294,20 @@ button.close-all.asking { background: #9b2c1f; border-color: #9b2c1f; color: #ff
 
 .pin-form { display: grid; gap: 10px; margin-top: 12px; }
 .pin-form input { font-size: 1.6rem; letter-spacing: .4em; text-align: center; }
+
+.sections { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; }
+.sections button { min-height: 64px; font-size: 1.15rem; line-height: 1.25; }
+
+/* Renkler: boş masa beyaz, dolu masa kiremit, ödeme yeşil, kapatma kırmızı, sekmeler koyu. */
+.sections button:not(.secondary) { background: var(--ink); border-color: var(--ink); color: #fff; }
+.views button:not(.secondary) { background: #0f5e73; border-color: #0f5e73; color: #fff; }
+.views button.secondary { color: #0f5e73; border-color: #0f5e73; }
+.tables button.secondary { background: #fff; color: var(--ink); border-color: #9dbcc6; }
+.tables button:not(.secondary) { background: #d65a31; border-color: #d65a31; color: #fff; }
+.tables .tile button.close-table, .close-all { background: #fff; border-color: #9b2c1f; color: #9b2c1f; }
+.tables .tile button.asking, button.close-all.asking { background: #9b2c1f; color: #fff; }
+button.pay { background: #1f6b45; border-color: #1f6b45; color: #fff; }
+.products .chosen, .take.chosen { background: #e3f1e8; border-color: #1f6b45; }
+.methods button:not(.secondary) { background: #0f5e73; border-color: #0f5e73; color: #fff; }
+.close-box .running, .order-total { border-color: #1f6b45; background: #e3f1e8; }
+.running strong, .order-total { color: #1f6b45; }

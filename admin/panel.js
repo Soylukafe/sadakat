@@ -1,4 +1,4 @@
-import { mountAdisyon } from './adisyon.js?v=15';
+import { mountAdisyon } from './adisyon.js?v=16';
 
 const main = document.querySelector('main');
 const signin = document.querySelector('.signin');
@@ -181,7 +181,35 @@ async function openPanel() {
   if (role !== 'owner') return;
   const section = document.createElement('section');
   section.className = 'panel';
-  workspace.querySelector('.workspace-heading').after(section);
+  // Adisyon ile puan/üye işlemleri aynı adreste iki ayrı bölümdür.
+  const heading = workspace.querySelector('.workspace-heading');
+  const loyalty = document.createElement('div');
+  loyalty.className = 'workspace';
+  while (heading.nextSibling) loyalty.append(heading.nextSibling);
+  const tabs = document.createElement('nav');
+  tabs.className = 'tabs sections';
+  const view = workspace;
+  const buttons = [['Adisyon', section], ['Puan ve Üyeler', loyalty]].map(([text, part]) => {
+    const tab = document.createElement('button');
+    tab.type = 'button';
+    tab.textContent = text;
+    tab.addEventListener('click', () => {
+      show(part);
+      // Adisyondan eklenen puanlar görünsün diye üye listesi yenilenir.
+      if (part === loyalty) view.querySelector('.search-form').requestSubmit();
+    });
+    return { tab, part };
+  });
+  function show(part) {
+    for (const b of buttons) {
+      b.part.hidden = b.part !== part;
+      b.tab.className = b.part === part ? '' : 'secondary';
+      b.tab.setAttribute('aria-pressed', String(b.part === part));
+    }
+  }
+  tabs.append(...buttons.map(b => b.tab));
+  heading.after(tabs, section, loyalty);
+  show(section);
   mountAdisyon(section, {
     api,
     role,
