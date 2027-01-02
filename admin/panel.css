@@ -413,3 +413,8 @@ button.credit-toggle.chosen { background: #8a4b08; border-color: #8a4b08; color:
 .debt { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid #cfdde3; }
 .debt-actions { display: flex; flex-wrap: wrap; gap: 8px; flex-basis: 100%; }
 .debt-actions button { width: auto; min-height: 48px; margin: 0; padding: 0 16px; }
+
+/* Ana ekrana ekle (giriş ve personel ekranı). */
+.install-box { margin: 20px auto; max-width: 420px; text-align: center; }
+.install-box[hidden] { display: none; }
+.install-box button { width: 100%; min-height: 60px; font-size: 1.15rem; }

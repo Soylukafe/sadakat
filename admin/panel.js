@@ -149,10 +149,59 @@ function showSignin(message = '') {
   workspace?.remove();
   workspace = undefined;
   signin.hidden = false;
+  main.append(install);
   loginFields.disabled = false;
   loginForm.reset();
   showStatus(loginStatus, message);
 }
+
+// Personel paneli telefonun ana ekranına ekleyebilsin (giriş ve personel ekranında).
+const install = (() => {
+  const box = document.createElement('div');
+  const button = document.createElement('button');
+  const steps = document.createElement('p');
+  box.className = 'install-box';
+  button.type = 'button';
+  button.className = 'secondary';
+  button.textContent = 'Ana ekrana ekle';
+  steps.className = 'muted';
+  steps.hidden = true;
+  box.append(button, steps);
+  box.hidden = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  let prompt;
+  let waiting;
+  addEventListener('beforeinstallprompt', event => { event.preventDefault(); prompt = event; waiting?.(); });
+  addEventListener('appinstalled', () => { box.hidden = true; });
+  button.addEventListener('click', async () => {
+    // Android izin penceresini bazen birkaç saniye geç hazırlar.
+    if (!prompt) {
+      button.disabled = true;
+      button.textContent = 'Hazırlanıyor…';
+      await new Promise(done => { waiting = done; setTimeout(done, 4000); });
+      waiting = undefined;
+      button.disabled = false;
+      button.textContent = 'Ana ekrana ekle';
+    }
+    const ask = prompt;
+    if (ask) {
+      prompt = undefined;
+      try {
+        await ask.prompt();
+        if ((await ask.userChoice).outcome === 'accepted') box.hidden = true;
+      } catch {
+        prompt = ask;
+        button.textContent = 'Şimdi ekle';
+      }
+      return;
+    }
+    steps.textContent = /iPhone|iPad|iPod/.test(navigator.userAgent)
+      ? 'Safari’de Paylaş düğmesine basın, sonra “Ana Ekrana Ekle”yi seçin.'
+      : 'Tarayıcının ⋮ menüsünden “Ana ekrana ekle” ya da “Uygulamayı yükle”yi seçin.';
+    steps.hidden = false;
+  });
+  return box;
+})();
+main.append(install);
 
 const onAdisyonError = error => { if (error.status === 401) showSignin(error.message); };
 
@@ -204,7 +253,7 @@ function showStaff() {
   view.append(section, logout);
   signin.hidden = true;
   workspace = view;
-  main.append(view);
+  main.append(view, install);
   mountAdisyon(section, { api: readStaff() ? staffApi : api, role: 'staff', onError: onAdisyonError });
 }
 
@@ -212,6 +261,7 @@ async function openPanel() {
   const role = await api('adisyon_role');
   if (role === 'staff') return showStaff();
   showWorkspace((await api('list_members')).members);
+  install.remove();
   if (role !== 'owner') return;
   const section = document.createElement('section');
   section.className = 'panel';
