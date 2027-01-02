@@ -367,7 +367,7 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
     return el('div', { className: 'close-box' },
       el('div', { className: 'running' }, el('span', { textContent: `Ödeme alındı · ${points} puan` }), el('strong', { textContent: money(sum) })),
       el('label', {}, 'Puan kimin?', name), list, summary, add,
-      button('Puansız geç', () => { finishPoints(); render(); }));
+      button('Puansız geç', () => { finishPoints(); render(); }, 'secondary skip-points'));
   }
 
   // Masada ürün kaldıysa hesap ekranında kalınır, kalmadıysa masalara dönülür.
@@ -498,6 +498,34 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
       });
     };
     root.append(el('details', {}, el('summary', { textContent: 'Menü ve fiyat düzenle' }), form));
+
+    // Üye, puan, menü ve satış kayıtlarının bir kopyasını cihaza indirir. PIN ister.
+    const backup = el('form', { className: 'announcement-form' });
+    backup.innerHTML = `
+      <div class="field"><label>PIN<input name="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required></label></div>
+      <button type="submit">İndir</button>
+      <p class="notice" role="status" hidden></p>`;
+    const result = backup.querySelector('p');
+    const report = text => { result.textContent = text; result.hidden = false; };
+    backup.onsubmit = async event => {
+      event.preventDefault();
+      try {
+        const data = await api('adisyon_yedek', { p_pin: backup.elements.pin.value });
+        backup.reset();
+        if (data.durum !== 'ok') {
+          return report(data.durum === 'locked' ? 'Çok fazla yanlış deneme. 5 dakika sonra tekrar deneyin.'
+            : data.durum === 'unset' ? 'Önce "Günün toplamı" ile PIN belirleyin.' : 'PIN yanlış.');
+        }
+        const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }));
+        const link = el('a', { href: url, download: `soylukafe-yedek-${today()}.json` });
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+        report('Yedek indirildi. İndirilenler klasörüne bakın.');
+      } catch (error) { report(error.message); onError(error); }
+    };
+    root.append(el('details', {}, el('summary', { textContent: 'Yedeği indir' }), backup));
   }
 
   render();

@@ -376,3 +376,6 @@ button.pay { background: #1f6b45; border-color: #1f6b45; color: #fff; }
 .day-total .day-line { display: flex; justify-content: space-between; gap: 20px; padding: 10px 0; border-top: 1px solid #cfdde3; font-size: 22px; font-weight: 500; }
 .day-total .day-line strong { font-size: 26px; }
 .day-total .day-line:last-child { font-weight: 800; }
+
+/* Puansız geç: büyük düğme. */
+.close-box button.skip-points { width: 100%; min-height: 84px; margin-top: 14px; font-size: 28px; font-weight: 800; background: #14252e; color: #fff; border: 0; border-radius: 12px; }
