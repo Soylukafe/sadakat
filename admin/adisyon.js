@@ -353,7 +353,8 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
     }, 'pay add-points');
     const update = () => {
       const found = member();
-      const near = found ? [] : suggest(members, name.value);
+      // Bir isim seçilmedikçe benzer üyeler görünür kalır; yanlış kişiye puan gitmesin.
+      const near = picked ? [] : suggest(members, name.value).filter(m => m !== found);
       list.replaceChildren(...near.map(m => button(
         m.full_name ? `${m.full_name} · ${m.username}` : m.username,
         () => { picked = m; name.value = m.full_name || m.username; update(); })));
@@ -364,10 +365,23 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
     };
     name.oninput = () => { picked = undefined; update(); };
     update();
-    return el('div', { className: 'close-box' },
+    const box = el('div', { className: 'close-box' },
       el('div', { className: 'running' }, el('span', { textContent: `Ödeme alındı · ${points} puan` }), el('strong', { textContent: money(sum) })),
       el('label', {}, 'Puan kimin?', name), list, summary, add,
       button('Puansız geç', () => { finishPoints(); render(); }, 'secondary skip-points'));
+    // Müşteri hesabı ödedikten sonra üye olabilir: bu ekran açıkken liste yenilenir.
+    const known = () => JSON.stringify(members.map(m => [m.id, m.full_name, m.username]));
+    const timer = setInterval(async () => {
+      if (!box.isConnected) return clearInterval(timer);
+      if (busy || document.hidden) return;
+      const before = known();
+      members = await loadMembers().catch(() => members);
+      // Liste değişmediyse düğmeler yeniden çizilmez; dokunuş boşa gitmez.
+      if (known() === before) return;
+      if (picked) picked = members.find(m => m.id === picked.id);
+      update();
+    }, 3000);
+    return box;
   }
 
   // Masada ürün kaldıysa hesap ekranında kalınır, kalmadıysa masalara dönülür.

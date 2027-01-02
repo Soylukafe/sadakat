@@ -531,11 +531,27 @@ function installSteps(steps){
 // iPhone'da tarayıcı soramaz; adımlar doğrudan gösterilir.
 if(!installed&&(iphone||android))$("install").classList.remove("hidden");
 if(iphone){$("installBtn").classList.add("hidden");installSteps(["Safari'de Paylaş düğmesine bas (görünmüyorsa önce ••• menüsünü aç).","\"Ana Ekrana Ekle\"yi seç.","\"Ekle\"ye bas."]);}
-addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;$("install").classList.remove("hidden");});
+let installWaiting;
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;$("install").classList.remove("hidden");installWaiting?.();});
 addEventListener("appinstalled",()=>$("install").classList.add("hidden"));
-$("installBtn").onclick=()=>{
- if(installPrompt){installPrompt.prompt();installPrompt=null;$("install").classList.add("hidden");return;}
- installSteps(["Tarayıcının ⋮ menüsünü aç.","\"Ana ekrana ekle\" ya da \"Uygulamayı yükle\"yi seç."]);
+// Android izin penceresini bazen birkaç saniye geç hazırlar; ilk basışta beklenir.
+$("installBtn").onclick=async()=>{
+ const btn=$("installBtn");
+ if(!installPrompt){
+  btn.disabled=true;btn.textContent="Hazırlanıyor…";
+  await new Promise(done=>{installWaiting=done;setTimeout(done,4000);});
+  installWaiting=null;btn.disabled=false;btn.textContent="Ana ekrana ekle";
+ }
+ const ask=installPrompt;
+ if(ask){
+  installPrompt=null;
+  try{
+   await ask.prompt();
+   if((await ask.userChoice).outcome==="accepted")$("install").classList.add("hidden");
+   return;
+  }catch(e){installPrompt=ask;btn.textContent="Şimdi ekle";return;}
+ }
+ installSteps(["Tarayıcının ⋮ menüsünü aç.","\"Ana ekrana ekle\" ya da \"Uygulamayı yükle\"yi seç.","Instagram içinden açtıysan önce ⋮ menüsünden \"Chrome'da aç\"ı seç."]);
 };
 (async()=>{if(token){try{const d=await request({action:"me",token});enter(d);}catch(e){if(e.status===401||e.status===404){localStorage.removeItem("soylu_token");token="";}else message("Bağlantı kurulamadı. Sayfayı yenile.");}}})();
 </script>
