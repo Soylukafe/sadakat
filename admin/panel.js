@@ -250,7 +250,13 @@ function showStaff() {
     } else await api('logout');
     showSignin('Oturum kapatıldı.');
   });
-  view.append(section, logout);
+  // Sayfayı yeniler; personel girişi açık kalır.
+  const reload = document.createElement('button');
+  reload.type = 'button';
+  reload.className = 'staff-reload';
+  reload.textContent = 'Sayfayı yenile';
+  reload.addEventListener('click', () => location.reload());
+  view.append(reload, section, logout);
   signin.hidden = true;
   workspace = view;
   main.append(view, install);
