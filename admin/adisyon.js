@@ -502,8 +502,8 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
     // Personel "personel" adı ve bu PIN ile girer. PIN değişince eski girişler kapanır.
     const staff = el('form', { className: 'announcement-form' });
     staff.innerHTML = `
-      <div class="field"><label>Yeni personel PIN’i (6 rakam)<input name="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="new-password" required></label></div>
-      <div class="field"><label>PIN tekrar<input name="again" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="new-password" required></label></div>
+      <div class="field"><label>Yeni personel PIN’i (4 rakam)<input name="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="new-password" required></label></div>
+      <div class="field"><label>PIN tekrar<input name="again" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="new-password" required></label></div>
       <button type="submit">Personel PIN’ini kaydet</button>
       <p class="notice" role="status" hidden></p>`;
     const staffNote = staff.querySelector('p');
