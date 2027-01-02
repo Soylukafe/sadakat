@@ -622,8 +622,8 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
     };
     const tab = (textContent, chosen, action) => button(textContent, action, chosen ? '' : 'secondary');
     views.replaceChildren(
-      tab('Masalar', !showingMore, () => show(false)),
-      tab('Diğer', showingMore, () => show(true)),
+      Object.assign(tab('Masalar', !showingMore, () => show(false)), { name: 'nav-tables' }),
+      Object.assign(tab('Diğer', showingMore, () => show(true)), { name: 'nav-more' }),
       // Paket satış, sekmelerin yanında uzun düğmedir.
       ...(role === 'owner' ? [packageButton(show)] : []));
     more.replaceChildren(

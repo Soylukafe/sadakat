@@ -443,3 +443,28 @@ button.credit-toggle.chosen { background: #8a4b08; border-color: #8a4b08; color:
 .close-popup .move-grid button { min-height: 52px; font-size: 1.05rem; padding: 4px; }
 .close-popup .move-grid button.full { background: #d65a31; border-color: #d65a31; color: #fff; }
 .move-grid small { display: block; font-size: .8rem; }
+
+/* Sol menü: yönetici ekranında üstte düğme kalmaz. */
+body.has-rail { padding-left: 76px; }
+body.has-rail .site-header,
+body.has-rail .workspace-heading,
+body.has-rail .tabs.sections,
+body.has-rail .adisyon-panel > h2,
+body.has-rail .adisyon-panel button[name="nav-tables"],
+body.has-rail .adisyon-panel button[name="nav-more"] { display: none; }
+body.has-rail main { min-height: 100svh; padding-block: 12px; width: min(100% - 20px, 1100px); }
+.rail { position: fixed; inset: 0 auto 0 0; z-index: 40; display: flex; flex-direction: column; gap: 8px; width: 76px; padding: 10px 6px; overflow-y: auto; background: #14252e; }
+.rail button, .rail a { display: grid; justify-items: center; gap: 2px; flex: none; width: 100%; min-height: 58px; margin: 0; padding: 7px 0; border: 0; border-radius: 14px; background: transparent; color: #dcedf3; font: 600 12px/1.2 var(--sans); text-decoration: none; }
+.rail button[aria-pressed="true"] { background: #fff; color: #14252e; }
+.rail svg { width: 24px; height: 24px; fill: currentColor; }
+.rail a { margin-top: auto; }
+.rail-toggle { display: none; }
+@media (max-width: 699px) {
+  body.has-rail { padding-left: 0; }
+  body.has-rail main { padding-top: 66px; }
+  .rail-toggle { display: grid; place-items: center; position: fixed; top: 10px; left: 10px; z-index: 50; width: 48px; height: 48px; min-height: 48px; margin: 0; padding: 0; border: 0; border-radius: 14px; background: #14252e; color: #fff; font-size: 26px; line-height: 1; }
+  .rail { display: none; top: 66px; bottom: auto; left: 10px; width: 180px; max-height: calc(100svh - 76px); padding: 8px; border-radius: 16px; box-shadow: 0 10px 40px rgb(0 0 0 / 40%); }
+  .rail.open { display: flex; }
+  .rail button, .rail a { display: flex; align-items: center; justify-content: flex-start; gap: 12px; min-height: 50px; padding: 0 14px; font-size: 16px; }
+  .rail a { margin-top: 0; }
+}

@@ -1,4 +1,4 @@
-import { mountAdisyon } from './adisyon.js?v=49';
+import { mountAdisyon } from './adisyon.js?v=50';
 
 const main = document.querySelector('main');
 const signin = document.querySelector('.signin');
@@ -146,6 +146,7 @@ async function saveFile(file) {
 }
 
 function showSignin(message = '') {
+  removeRail();
   workspace?.remove();
   workspace = undefined;
   signin.hidden = false;
@@ -270,7 +271,7 @@ async function openPanel() {
   install.remove();
   if (role !== 'owner') return;
   const section = document.createElement('section');
-  section.className = 'panel';
+  section.className = 'panel adisyon-panel';
   // Adisyon ile puan/üye işlemleri aynı adreste iki ayrı bölümdür.
   const heading = workspace.querySelector('.workspace-heading');
   const loyalty = document.createElement('div');
@@ -307,6 +308,77 @@ async function openPanel() {
     addPoints: (member_id, amount, description) => api('adjust_points', { member_id, amount, description }),
     onError: onAdisyonError,
   });
+  showRail(buttons[0].tab, buttons[1].tab);
+}
+
+// Yönetici ekranı temiz kalsın: bütün düğmeler soldaki dar menüde toplanır.
+let rail;
+let railToggle;
+
+document.addEventListener('click', event => {
+  if (!rail?.classList.contains('open') || rail.contains(event.target) || railToggle.contains(event.target)) return;
+  rail.classList.remove('open');
+  railToggle.setAttribute('aria-expanded', 'false');
+});
+
+function removeRail() {
+  rail?.remove();
+  railToggle?.remove();
+  rail = railToggle = undefined;
+  document.body.classList.remove('has-rail');
+}
+
+function showRail(tables, loyalty) {
+  removeRail();
+  const view = workspace;
+  const icon = path => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
+  const pages = [];
+  const item = (text, path, action, page = false) => {
+    const node = document.createElement('button');
+    node.type = 'button';
+    node.innerHTML = `${icon(path)}<span>${text}</span>`;
+    node.addEventListener('click', () => {
+      action();
+      if (page) pages.forEach(x => x.setAttribute('aria-pressed', String(x === node)));
+    });
+    if (page) pages.push(node);
+    return node;
+  };
+  const section = name => () => { tables.click(); view.querySelector(`button[name="${name}"]`).click(); };
+  const link = document.createElement('a');
+  link.href = '../';
+  link.innerHTML = `${icon('M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3z')}<span>Müşteri</span>`;
+  link.title = 'Sadakat uygulaması';
+  rail = document.createElement('nav');
+  rail.className = 'rail';
+  rail.setAttribute('aria-label', 'Menü');
+  rail.append(
+    item('Masalar', 'M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z', section('nav-tables'), true),
+    item('Puan', 'M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.800 21.100l1.400-7L2 9.300l7-.8z', () => loyalty.click(), true),
+    item('Diğer', 'M3 5h18v3H3zM3 10.500h18v3H3zM3 16h18v3H3z', section('nav-more'), true),
+    item('Yenile', 'M12 4a8 8 0 1 0 7.700 10h-3.200A5 5 0 1 1 12 7c1.400 0 2.600.6 3.500 1.500L13 11h8V3l-3.300 3.300A8 8 0 0 0 12 4z', () => view.querySelector('#admin-refresh').click()),
+    item('Çıkış', 'M4 3h9v3H7v12h6v3H4zM15 7l6 5-6 5v-3.500H9v-3h6z', () => view.querySelector('#admin-logout').click()),
+    link,
+  );
+  pages[0].setAttribute('aria-pressed', 'true');
+  // Telefonda menü üç çizgi düğmesinin arkasında durur.
+  const toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.className = 'rail-toggle';
+  toggle.textContent = '☰';
+  toggle.setAttribute('aria-label', 'Menü');
+  const open = value => {
+    rail.classList.toggle('open', value);
+    toggle.setAttribute('aria-expanded', String(value));
+  };
+  toggle.addEventListener('click', () => open(!rail.classList.contains('open')));
+  rail.addEventListener('click', event => { if (event.target.closest('button, a')) open(false); });
+  // Menünün dışına dokununca kapanır.
+  rail.addEventListener('keydown', event => { if (event.key === 'Escape') open(false); });
+  open(false);
+  railToggle = toggle;
+  document.body.classList.add('has-rail');
+  document.body.append(toggle, rail);
 }
 
 function showWorkspace(initialMembers) {
