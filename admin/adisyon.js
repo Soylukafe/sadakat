@@ -350,7 +350,7 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
         }
         finishPoints();
       });
-    }, 'pay');
+    }, 'pay add-points');
     const update = () => {
       const found = member();
       const near = found ? [] : suggest(members, name.value);

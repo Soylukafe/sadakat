@@ -379,3 +379,6 @@ button.pay { background: #1f6b45; border-color: #1f6b45; color: #fff; }
 
 /* Puansız geç: büyük düğme. */
 .close-box button.skip-points { width: 100%; min-height: 84px; margin-top: 14px; font-size: 28px; font-weight: 800; background: #14252e; color: #fff; border: 0; border-radius: 12px; }
+
+/* Puan ekle ile Puansız geç aynı boyutta. */
+.close-box button.add-points, .close-box button.skip-points { width: 100%; box-sizing: border-box; height: 84px; min-height: 84px; margin: 14px 0 0; padding: 0 16px; font-size: 28px; font-weight: 800; border-radius: 12px; }
