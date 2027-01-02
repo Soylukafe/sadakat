@@ -262,7 +262,7 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
     const tableButton = t => {
       const sum = total(orderFor(t.code));
       const node = button('', () => { table = t; closing = false; armed = undefined; say(); render(); }, sum ? '' : 'secondary');
-      node.append(el('span', { textContent: t.name }), el('small', { textContent: !sum ? (t.code === 'paket' ? 'Yeni satış' : 'Boş') : role === 'owner' ? money(sum) : 'Dolu' }));
+      node.append(el('span', { textContent: t.name }), el('small', { textContent: !sum ? (t.code === 'paket' ? 'Yeni satış' : 'Boş') : 'Dolu' }));
       return node;
     };
     // Masalar ekranından hesabın tamamını alır. Ödeme şekli seçilmeden hesap kapanmaz.
