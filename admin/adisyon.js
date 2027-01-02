@@ -84,6 +84,7 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
   let showingHistory = false;
   // Veresiye defteri: ödenmemiş hesaplar, yalnızca yöneticiye.
   let showingBook = false;
+  let moving;
   const book = el('div', { hidden: true });
   let debtorNames = [];
   const dayTotal = role === 'owner' ? totalButton() : undefined;
@@ -362,7 +363,7 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
     const products = el('div', { className: category === 'Yemekler' ? 'products by-type' : 'products' }, ...tiles);
 
     const head = el('div', { className: 'order-head' },
-      button('← Geri', () => { table = undefined; asking = undefined; say(); render(); }),
+      button('← Geri', () => { moving = undefined; table = undefined; asking = undefined; say(); render(); }),
       el('h3', { textContent: table.name }),
       ...(role === 'owner' ? [el('strong', { className: 'order-total', textContent: money(sum) })] : []));
     // Garson yalnızca ürün ekler ve çıkarır; hesabı yönetici alır.
@@ -374,7 +375,40 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
     }
     const list = el('ul', { className: 'history' },
       ...(lines.length ? lines : [el('li', { className: 'muted', textContent: 'Henüz ürün yok.' })]));
-    detail.replaceChildren(head, ...(closing ? [asking ? pointsBox(asking) : sum ? closeBox(order) : el('p', { className: 'paid', textContent: 'Hesabın tamamı alındı.' })] : [tabs, products, list]));
+    // Müşteri yer değiştirince hesap başka masaya aktarılır.
+    const move = sum && !closing ? button('⇄ Masayı değiştir', () => { moving = { from: table.code }; render(); }, 'secondary move-table') : undefined;
+    if (move) move.disabled = busy || pending > 0;
+    detail.replaceChildren(head, ...(move ? [move] : []), ...(moving?.from === table.code && sum && !closing ? [movePopup()] : []), ...(closing ? [asking ? pointsBox(asking) : sum ? closeBox(order) : el('p', { className: 'paid', textContent: 'Hesabın tamamı alındı.' })] : [tabs, products, list]));
+  }
+
+  function movePopup() {
+    const from = table;
+    const go = (to, merge) => {
+      moving = undefined;
+      void act(async () => {
+        await api('adisyon_move', { p_from: from.code, p_to: to.code, p_merge: merge });
+        table = to;
+        say(`${from.name} hesabı ${to.name} masasına aktarıldı.`);
+      });
+    };
+    const cancel = button('Vazgeç', () => { moving = undefined; render(); }, 'secondary close-cancel');
+    const target = moving.to;
+    let body;
+    if (target) {
+      body = [el('p', { textContent: `${target.name} dolu. İki masanın hesabı birleşsin mi?` }),
+        button('Evet, birleştir', () => go(target, true), 'close-method'), cancel];
+    } else {
+      body = [el('p', { textContent: 'Hangi masaya geçtiler?' }),
+        el('div', { className: 'move-grid' }, ...TABLES.filter(t => t.code !== from.code).map(t => {
+          const full = total(orderFor(t.code));
+          const node = button(t.name, () => { if (full) { moving.to = t; render(); } else go(t, false); }, full ? 'full' : 'secondary');
+          if (full) node.append(el('small', { textContent: 'Dolu' }));
+          return node;
+        })), cancel];
+    }
+    const box = el('div', { className: 'close-popup' }, el('h3', { textContent: `${from.name} hesabını aktar` }), ...body);
+    box.setAttribute('role', 'dialog');
+    return el('div', { className: 'close-overlay' }, box);
   }
 
   // Alınan ödemenin puanı: üye adı yazılır ya da puansız geçilir.
@@ -634,7 +668,7 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
         feed.replaceChildren(...(rows.length ? rows.map(x => el('li', { className: x.delta < 0 ? 'removed' : '' },
           el('small', { textContent: new Date(x.at).toLocaleTimeString('tr-TR', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit' }) }),
           el('span', { textContent: `${TABLES.find(t => t.code === x.table)?.name || x.table} · ${x.name}` }),
-          el('strong', { textContent: x.delta < 0 ? 'Çıkardı' : 'Ekledi' })))
+          el('strong', { textContent: x.delta < 0 ? 'Çıkardı' : x.delta > 0 ? 'Ekledi' : '' })))
           : [el('li', { textContent: 'Bugün personel hareketi yok.' })]));
       } catch (error) {
         feed.replaceChildren(el('li', { textContent: error.message }));
