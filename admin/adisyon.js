@@ -49,7 +49,7 @@ function suggest(members, text) {
     .slice(0, 6).map(([, m]) => m);
 }
 
-const METHODS = { nakit: 'Nakit', kredi: 'Kredi kartı', banka: 'Banka hesabı' };
+const METHODS = { nakit: 'Nakit', kredi: 'Kredi kartı', banka: 'Banka transferi' };
 const total = order => (order?.items || []).reduce((sum, i) => sum + Math.round(i.price * 100) * i.qty, 0) / 100;
 
 function el(tag, props = {}, ...children) {
@@ -343,14 +343,14 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
     }, 'close-method'));
     nodes.forEach(n => { n.disabled = busy || pending > 0; });
     const cancel = () => button('Vazgeç', () => { armed = undefined; render(); }, 'secondary close-cancel');
-    // Her kapatma önce onay ister.
-    if (!armed.sure) {
+    // Toplu kapatma önce onay ister. Tek masada ödeme şeklini seçmek onaydır.
+    if (all && !armed.sure) {
       const confirm = el('div', { className: 'close-popup' },
-        el('h3', { textContent: all ? 'Tüm masalar kapatılsın mı?' : `${list[0].t.name} kapatılsın mı?` }),
-        el('strong', { textContent: all ? `${list.length} masa` : money(sum) }),
-        el('p', { textContent: all ? `Toplam ${money(sum)}. Emin misiniz?` : 'Emin misiniz?' }),
+        el('h3', { textContent: 'Tüm masalar kapatılsın mı?' }),
+        el('strong', { textContent: `${list.length} masa` }),
+        el('p', { textContent: `Toplam ${money(sum)}. Emin misiniz?` }),
         cancel(),
-        button(all ? 'Evet, hepsini kapat' : 'Evet, kapat', () => {
+        button('Evet, hepsini kapat', () => {
           if (Date.now() - armedAt < 500) return; // çift dokunuş onay sayılmaz
           armed.sure = true; armedAt = Date.now(); render();
         }, 'close-danger'));
@@ -360,7 +360,7 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
     const box = el('div', { className: 'close-popup' },
       el('h3', { textContent: all ? `${list.length} masa` : list[0].t.name }),
       el('strong', { textContent: money(sum) }),
-      el('p', { textContent: all ? 'Hepsi nasıl ödendi?' : 'Nasıl ödendi?' }),
+      el('p', { textContent: all ? 'Hepsi nasıl ödendi?' : 'Hesabı aldın mı? Nasıl ödendi?' }),
       ...nodes, cancel());
     box.setAttribute('role', 'dialog');
     return el('div', { className: 'close-overlay' }, box);

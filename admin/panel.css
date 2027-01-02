@@ -474,8 +474,8 @@ body.has-rail main { min-height: 100svh; padding-block: 12px; width: min(100% - 
 .close-box button.select-all { width: 100%; min-height: 96px; margin-block: 10px; font-size: 1.9rem; background: #14252e; border-color: #14252e; color: #fff; }
 button.ask-points { display: block; width: 100%; min-height: 60px; margin-top: 14px; font-size: 1.2rem; }
 
-/* Dolu masa turuncu kalır; içindeki yazı içeride beyaz, dışarıda siyah. Başlıklar aynı renklerde. */
-h3.area { padding: 10px 16px; border-radius: 10px; background: #d65a31; font-size: 1.5rem; }
-h3.area.ic- { color: #fff; }
-h3.area.dis- { color: #000; }
+/* Dolu masa turuncu kalır; içindeki yazı içeride beyaz, dışarıda siyah. Başlıklar açık mavi ve açık yeşil. */
+h3.area { padding: 8px 14px; border-radius: 10px; font-size: 1.4rem; }
+h3.area.ic- { background: #e6f0f4; color: #115e75; }
+h3.area.dis- { background: #e8f1e4; color: #35592f; }
 .tables.dis- .tile > button:not(.secondary) { color: #000; }
