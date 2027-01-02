@@ -499,6 +499,39 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
     };
     root.append(el('details', {}, el('summary', { textContent: 'Menü ve fiyat düzenle' }), form));
 
+    // Personelin eklediği ve çıkardığı ürünler küçük bir pencerede anlık görünür.
+    const feed = el('ul');
+    const popup = el('div', { className: 'staff-feed', hidden: true });
+    const open = el('button', { type: 'button', className: 'secondary staff-open', textContent: 'Personel hareketleri' });
+    let feedTimer, busy = false;
+    const closeFeed = () => { popup.hidden = true; clearInterval(feedTimer); };
+    const loadFeed = async () => {
+      if (!popup.isConnected) return clearInterval(feedTimer);
+      if (document.hidden || busy) return;
+      busy = true;
+      try {
+        const rows = await api('adisyon_staff_activity');
+        feed.replaceChildren(...(rows.length ? rows.map(x => el('li', { className: x.delta < 0 ? 'removed' : '' },
+          el('small', { textContent: new Date(x.at).toLocaleTimeString('tr-TR', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit' }) }),
+          el('span', { textContent: `${TABLES.find(t => t.code === x.table)?.name || x.table} · ${x.name}` }),
+          el('strong', { textContent: x.delta < 0 ? 'Çıkardı' : 'Ekledi' })))
+          : [el('li', { textContent: 'Bugün personel hareketi yok.' })]));
+      } catch (error) {
+        feed.replaceChildren(el('li', { textContent: error.message }));
+        onError(error);
+      } finally { busy = false; }
+    };
+    open.onclick = () => {
+      if (!popup.hidden) return closeFeed();
+      popup.hidden = false;
+      feed.replaceChildren(el('li', { textContent: 'Yükleniyor…' }));
+      void loadFeed();
+      feedTimer = setInterval(loadFeed, 1000);
+    };
+    popup.append(el('header', {}, el('b', { textContent: 'Personel hareketleri' }),
+      el('button', { type: 'button', textContent: 'Kapat', onclick: closeFeed })), feed);
+    root.append(open, popup);
+
     // Personel "personel" adı ve bu PIN ile girer. PIN değişince eski girişler kapanır.
     const staff = el('form', { className: 'announcement-form' });
     staff.innerHTML = `

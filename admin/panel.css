@@ -389,3 +389,15 @@ button.pay { background: #1f6b45; border-color: #1f6b45; color: #fff; }
 /* Günün personel PIN'i. */
 .today-pin { font-size: 22px; margin: 12px 0 0; }
 .today-pin strong { display: block; font-size: 44px; letter-spacing: .25em; }
+
+/* Personel hareketleri: sağ altta küçük pencere. */
+.staff-open { display: block; width: auto; min-height: 56px; margin: 16px 0; padding: 0 22px; font-size: 18px; }
+.staff-feed { position: fixed; right: 12px; top: 12px; z-index: 50; width: min(380px, calc(100vw - 24px)); max-height: 45vh; display: flex; flex-direction: column; background: #fff; border: 2px solid #14252e; border-radius: 12px; box-shadow: 0 10px 30px rgb(0 0 0 / 25%); overflow: hidden; }
+.staff-feed[hidden] { display: none; }
+.staff-feed header { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 12px; background: #14252e; color: #fff; }
+.staff-feed header button { width: auto; min-height: 40px; margin: 0; padding: 0 14px; background: #fff; color: #14252e; border: 0; border-radius: 8px; }
+.staff-feed ul { list-style: none; margin: 0; padding: 0 12px; overflow-y: auto; }
+.staff-feed li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #cfdde3; font-size: 17px; }
+.staff-feed li span { flex: 1; }
+.staff-feed li strong { color: #1f6b45; }
+.staff-feed li.removed strong { color: #9b2c1f; }
