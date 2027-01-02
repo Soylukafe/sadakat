@@ -14,12 +14,6 @@ const groupOf = name => {
   return (GROUPS.find(([, match]) => match?.test(text)) ?? GROUPS[1])[0];
 };
 
-function section(title, items) {
-  const node = el('section', {}, el('h4', { textContent: title }), el('div', { className: 'products' }, ...items));
-  node.dataset.tur = title;
-  return node;
-}
-
 const METHODS = { nakit: 'Nakit', kredi: 'Kredi kartı' };
 const total = order => (order?.items || []).reduce((sum, i) => sum + Math.round(i.price * 100) * i.qty, 0) / 100;
 
@@ -255,24 +249,20 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
     if (!names.includes(category)) category = names.includes('Sıcak İçecekler') ? 'Sıcak İçecekler' : names[0];
     const tabs = el('div', { className: 'tabs' }, ...names.map(name =>
       button(name, () => { category = name; render(); }, name === category ? '' : 'secondary')));
-    // Çorbalar her zaman en sonda.
-    const soup = m => Number(m.name.toLocaleLowerCase('tr-TR').includes('çorba'));
-    const shown = state.menu.filter(m => m.category === category).sort((a, b) => soup(a) - soup(b));
+    // Aynı türdekiler art arda gelir, çorbalar her zaman en sonda.
+    const rank = m => (m.name.toLocaleLowerCase('tr-TR').includes('çorba') ? GROUPS.length : GROUPS.findIndex(([title]) => title === groupOf(m.name)));
+    const shown = state.menu.filter(m => m.category === category).sort((a, b) => rank(a) - rank(b));
     const tiles = shown.map(m => {
       const count = (order?.items || []).filter(i => i.menu_id === m.id).reduce((n, i) => n + i.qty, 0);
       const node = button('', () => change({ menu_id: m.id, name: m.name, price: m.price }, 1),
         count ? 'secondary chosen' : 'secondary');
       node.append(el('span', { textContent: m.name }), el('small', { textContent: money(m.price) }));
       if (count) node.append(el('b', { textContent: count }));
+      node.dataset.tur = groupOf(m.name);
       return node;
     });
-    // Aynı türdeki ürünler yan yana sütunlarda, yukarıdan aşağı dizilir.
-    const columns = GROUPS.map(([title]) => [title, tiles.filter((_, i) => groupOf(shown[i].name) === title)])
-      .filter(([, items]) => items.length);
-    const products = columns.length > 1
-      ? el('div', { className: 'product-groups' }, ...columns.map(([title, items]) =>
-        section(title, items)))
-      : el('div', { className: 'products' }, ...tiles);
+    const products = el('div', { className: category === 'Yemekler' ? 'products by-type' : 'products' }, ...tiles);
+    products.style.setProperty('--rows', Math.ceil(tiles.length / 3));
 
     const head = el('div', { className: 'order-head' },
       button('← Geri', () => { table = undefined; asking = undefined; say(); render(); }),
@@ -449,8 +439,10 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
       event.preventDefault();
       const f = form.elements;
       void act(async () => {
+        const lower = text => text.trim().toLocaleLowerCase('tr-TR');
+        const known = state.menu.find(m => lower(m.category) === lower(f.category.value));
         await api('adisyon_save_product', {
-          p_name: f.name.value, p_category: f.category.value, p_price: Number(f.price.value), p_active: !f.hidden.checked,
+          p_name: f.name.value, p_category: known?.category ?? f.category.value, p_price: Number(f.price.value), p_active: !f.hidden.checked,
         });
         say('Ürün kaydedildi.');
         form.reset();

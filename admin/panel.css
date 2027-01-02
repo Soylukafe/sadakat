@@ -337,20 +337,13 @@ button.pay { background: #1f6b45; border-color: #1f6b45; color: #fff; }
 /* Seçili ürün adedi: rakam yuvarlağın tam ortasında. */
 .products button b { top: -12px; right: -10px; box-sizing: border-box; width: auto; min-width: 40px; height: 40px; padding: 0 8px; border-radius: 20px; font-size: 22px; line-height: 40px; text-align: center; }
 
-/* Yemekler: tür başlıklı sütunlar. */
-.product-groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; margin-top: 18px; }
-.product-groups h4 { margin: 0 0 10px; padding: 10px; border-radius: 10px; background: #14252e; color: #fff; font-size: 20px; text-align: center; }
-.product-groups .products { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 0; }
-@media (max-width: 800px) { .product-groups { grid-template-columns: minmax(0, 1fr); } }
-
 /* Ürün kutuları renkli; her yemek türünün kendi rengi var. Seçilen ürün dolu yeşil. */
 .products button.secondary { background: #dcedf3; border-color: #5f9fb5; }
-.product-groups section:has(h4) .products button.secondary { background: var(--kutu); border-color: var(--cizgi); }
-.product-groups section { --kutu: #dcedf3; --cizgi: #5f9fb5; --baslik: #0f5e73; }
-.product-groups section[data-tur="Ekmek Arası"] { --kutu: #ffe3c7; --cizgi: #d9822b; --baslik: #a8560f; }
-.product-groups section[data-tur="Tabak Yemekler"] { --kutu: #dcedf3; --cizgi: #3f8aa3; --baslik: #0f5e73; }
-.product-groups section[data-tur="Atıştırmalık ve Çorba"] { --kutu: #fff0b3; --cizgi: #c9a100; --baslik: #7a6200; }
-.product-groups h4 { background: var(--baslik); }
-.products button.secondary.chosen, .product-groups section .products button.secondary.chosen { background: #1f6b45; border-color: #14472e; color: #fff; }
+.products button.secondary[data-tur="Ekmek Arası"] { background: #ffe3c7; border-color: #d9822b; }
+.products button.secondary[data-tur="Atıştırmalık ve Çorba"] { background: #fff0b3; border-color: #c9a100; }
+.products button.secondary.chosen, .products button.secondary.chosen[data-tur] { background: #1f6b45; border-color: #14472e; color: #fff; }
 .products button.secondary.chosen small { color: #fff; }
 .products button.secondary.chosen b { background: #d65a31; color: #fff; }
+
+/* Yemekler yukarıdan aşağı dizilir. */
+@media (min-width: 801px) { .products.by-type { grid-auto-flow: column; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(var(--rows), auto); } }
