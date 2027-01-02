@@ -700,7 +700,10 @@ loginForm.addEventListener('submit', async event => {
   loginFields.disabled = true;
   showStatus(loginStatus, 'Yönetici girişi doğrulanıyor…');
   try {
-    await api('login', { email: values.get('email').trim(), password: values.get('password') });
+    // "personel" gibi kullanıcı adı yazılırsa kafenin adresine tamamlanır.
+    const typed = values.get('email').trim();
+    const email = typed.includes('@') ? typed : `${typed.toLocaleLowerCase('en-US').replace(/ı/g, 'i')}@soylukafe.com`;
+    await api('login', { email, password: values.get('password') });
     await openPanel();
     loginForm.reset();
   } catch (error) {
