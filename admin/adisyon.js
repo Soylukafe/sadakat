@@ -47,7 +47,7 @@ function suggest(members, text) {
     .slice(0, 6).map(([, m]) => m);
 }
 
-const METHODS = { nakit: 'Nakit', kredi: 'Kredi kartı' };
+const METHODS = { nakit: 'Nakit', kredi: 'Kredi kartı', banka: 'Banka hesabı' };
 const total = order => (order?.items || []).reduce((sum, i) => sum + Math.round(i.price * 100) * i.qty, 0) / 100;
 
 function el(tag, props = {}, ...children) {

@@ -382,3 +382,6 @@ button.pay { background: #1f6b45; border-color: #1f6b45; color: #fff; }
 
 /* Puan ekle ile Puansız geç aynı boyutta. */
 .close-box button.add-points, .close-box button.skip-points { width: 100%; box-sizing: border-box; height: 84px; min-height: 84px; margin: 14px 0 0; padding: 0 16px; font-size: 28px; font-weight: 800; border-radius: 12px; }
+
+/* Üç ödeme şekli yan yana. */
+.methods { grid-template-columns: repeat(3, minmax(0, 1fr)); }
