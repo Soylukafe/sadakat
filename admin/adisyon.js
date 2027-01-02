@@ -18,6 +18,8 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
   let members = [];
   let busy = false;
   let closing = false;
+  let armed; // ilk dokunuşta onay bekleyen masa
+  let armedAt = 0;
   let pending = 0; // sunucuya henüz işlenmemiş dokunuşlar
   let version = 0;
   let queue = Promise.resolve();
@@ -85,13 +87,33 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
   function renderTables() {
     const tableButton = t => {
       const sum = total(orderFor(t.code));
-      const node = button('', () => { table = t; closing = false; say(); render(); }, sum ? '' : 'secondary');
+      const node = button('', () => { table = t; closing = false; armed = undefined; say(); render(); }, sum ? '' : 'secondary');
       node.append(el('span', { textContent: t.name }), el('small', { textContent: sum ? money(sum) : 'Boş' }));
       return node;
     };
+    // Masalar ekranından hesabın tamamını alır. Yanlış dokunmaya karşı iki dokunuş ister.
+    const tile = t => {
+      const order = orderFor(t.code);
+      const sum = total(order);
+      const node = tableButton(t);
+      if (role !== 'owner' || !sum) return el('div', { className: 'tile' }, node);
+      const asking = armed?.code === t.code && armed.sum === sum;
+      const close = button(asking ? `Emin misiniz? ${money(sum)}` : 'Kapat', () => {
+        if (!asking) { armed = { code: t.code, sum }; armedAt = Date.now(); return render(); }
+        if (Date.now() - armedAt < 500) return; // çift dokunuş onay sayılmaz
+        armed = undefined;
+        void act(async () => {
+          const items = order.items.map(i => ({ menu_id: i.menu_id, price: i.price, qty: i.qty }));
+          await api('adisyon_pay', { p_order: order.id, p_items: items, p_payer: '' });
+          say(`${t.name}: ${money(sum)} alındı, masa kapatıldı.`);
+        });
+      }, asking ? 'close-table asking' : 'secondary close-table');
+      close.disabled = busy || pending > 0;
+      return el('div', { className: 'tile' }, node, close);
+    };
     grid.replaceChildren(...[['İç', 'ic-'], ['Dış', 'dis-']].flatMap(([title, prefix]) => [
       el('h3', { textContent: title }),
-      el('div', { className: 'tables' }, ...TABLES.filter(t => t.code.startsWith(prefix)).map(tableButton)),
+      el('div', { className: 'tables' }, ...TABLES.filter(t => t.code.startsWith(prefix)).map(tile)),
     ]));
   }
 
