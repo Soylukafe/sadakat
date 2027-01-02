@@ -91,6 +91,7 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
   // Veresiye defteri: ödenmemiş hesaplar, yalnızca yöneticiye.
   let showingBook = false;
   let moving;
+  let removing;
   const book = el('div', { hidden: true });
   let debtorNames = [];
   const dayTotal = role === 'owner' ? totalButton() : undefined;
@@ -369,7 +370,12 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
       plus.disabled = busy || !state.menu.some(m => m.id === item.menu_id && Number(m.price) === Number(item.price));
       return el('li', { className: 'reward-row' },
         el('span', { className: 'line-name', textContent: item.name }, ...(role === 'owner' ? [el('small', { textContent: money(item.price * item.qty) })] : [])),
-        el('span', { className: 'qty' }, button('−', () => change(product, -1)),
+        el('span', { className: 'qty' }, button('−', () => {
+          // Personel eksiltirken önce onay verir.
+          if (role === 'owner') return change(product, -1);
+          removing = { code: table.code, product };
+          render();
+        }),
           el('strong', { className: 'count', textContent: item.qty }), plus));
     });
 
@@ -393,7 +399,7 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
     const products = el('div', { className: category === 'Yemekler' ? 'products by-type' : 'products' }, ...tiles);
 
     const head = el('div', { className: 'order-head' },
-      button('← Geri', () => { moving = undefined; table = undefined; asking = undefined; say(); render(); }),
+      button('← Geri', () => { moving = removing = undefined; table = undefined; asking = undefined; say(); render(); }),
       el('h3', { textContent: table.name }),
       ...(role === 'owner' ? [el('strong', { className: 'order-total', textContent: money(sum) })] : []));
     // Garson yalnızca ürün ekler ve çıkarır; hesabı yönetici alır.
@@ -408,7 +414,24 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
     // Müşteri yer değiştirince hesap başka masaya aktarılır.
     const move = sum && !closing ? button('⇄ Masayı değiştir', () => { moving = { from: table.code }; render(); }, 'secondary move-table') : undefined;
     if (move) move.disabled = busy || pending > 0;
-    detail.replaceChildren(head, ...(move ? [move] : []), ...(moving?.from === table.code && sum && !closing ? [movePopup()] : []), ...(closing ? [asking ? pointsBox(asking) : sum ? closeBox(order) : el('p', { className: 'paid', textContent: 'Hesabın tamamı alındı.' })] : [tabs, products, list]));
+    detail.replaceChildren(head, ...(removing?.code === table.code ? [removePopup()] : []), ...(move ? [move] : []), ...(moving?.from === table.code && sum && !closing ? [movePopup()] : []), ...(closing ? [asking ? pointsBox(asking) : sum ? closeBox(order) : el('p', { className: 'paid', textContent: 'Hesabın tamamı alındı.' })] : [tabs, products, list]));
+  }
+
+  function removePopup() {
+    const { product } = removing;
+    const yes = button('Evet, eksilt', () => {
+      removing = undefined;
+      change(product, -1);
+      render();
+    }, 'close-danger');
+    yes.disabled = busy;
+    const box = el('div', { className: 'close-popup' },
+      el('h3', { textContent: `${table.name} · ${product.name}` }),
+      el('p', { textContent: '1 adet çıkarılsın mı? Emin misiniz?' }),
+      button('Vazgeç', () => { removing = undefined; render(); }, 'secondary close-cancel'),
+      yes);
+    box.setAttribute('role', 'dialog');
+    return el('div', { className: 'close-overlay' }, box);
   }
 
   function movePopup() {
