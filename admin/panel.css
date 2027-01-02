@@ -311,3 +311,17 @@ button.pay { background: #1f6b45; border-color: #1f6b45; color: #fff; }
 .methods button:not(.secondary) { background: #0f5e73; border-color: #0f5e73; color: #fff; }
 .close-box .running, .order-total { border-color: #1f6b45; background: #e3f1e8; }
 .running strong, .order-total { color: #1f6b45; }
+
+/* Tablette ürünler: geniş kutular, kelime bölünmez, ad solda fiyat sağda. */
+@media (min-width: 501px) {
+  .products { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin-top: 18px; }
+  .products button { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 84px; padding: 12px 18px; text-align: left; overflow-wrap: normal; border: 2px solid #cfdde3; }
+  .products button span { font-size: 22px; }
+  .products button.secondary small { flex: none; font-size: 20px; color: var(--gold); }
+  .products button.chosen { border-color: #1f6b45; }
+}
+
+/* Sadeleştirme: küçük başlık, tekrar eden "Adisyon" yazısı yok. */
+.workspace-heading h1 { font-size: 30px; margin: 0; }
+.sections ~ .panel > h2 { display: none; }
+.views { margin-top: 0; }

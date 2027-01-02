@@ -393,6 +393,8 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
       if (past) { day.value = today(); void loadHistory(); }
     }, past === showingHistory ? '' : 'secondary');
     views.replaceChildren(tab('Masalar', false), tab('Kapatılan hesaplar', true));
+    // Masa açıkken üstteki düğmeler gizlenir; geri dönmek için ← yeterli.
+    views.hidden = Boolean(table);
     history.hidden = !showingHistory;
     grid.hidden = showingHistory || Boolean(table);
     detail.hidden = showingHistory || !table;
