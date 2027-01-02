@@ -268,16 +268,9 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
       const sum = total(order);
       const node = tableButton(t);
       if (role !== 'owner' || !sum) return el('div', { className: 'tile' }, node);
-      if (armed?.code !== t.code || armed.sum !== sum) {
-        const close = button('Kapat', () => { armed = { code: t.code, sum }; armedAt = Date.now(); render(); }, 'secondary close-table');
-        close.disabled = busy || pending > 0;
-        return el('div', { className: 'tile' }, node, close);
-      }
-      return el('div', { className: 'tile' }, node, payChoices(method => act(async () => {
-        const items = order.items.map(i => ({ menu_id: i.menu_id, price: i.price, qty: i.qty }));
-        await api('adisyon_pay', { p_order: order.id, p_items: items, p_payer: '', p_method: method });
-        say(`${t.name}: ${money(sum)} alındı (${METHODS[method]}).`);
-      })));
+      const close = button('Kapat', () => { armed = { code: t.code, sum }; armedAt = Date.now(); render(); }, 'secondary close-table');
+      close.disabled = busy || pending > 0;
+      return el('div', { className: 'tile' }, node, close);
     };
     grid.replaceChildren(...[['İç', 'ic-'], ['Dış', 'dis-']].flatMap(([title, prefix]) => [
       el('h3', { textContent: title }),
@@ -285,45 +278,54 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
     ]));
     const open = TABLES.map(t => ({ t, order: orderFor(t.code) })).filter(x => total(x.order));
     if (role === 'owner' && open.length) grid.append(closeAll(open));
-  }
-
-  // Hızlı kapatmada ödeme şekli düğmeleri.
-  function payChoices(pay) {
-    const choose = method => () => {
-      if (Date.now() - armedAt < 500) return; // çift dokunuş seçim sayılmaz
-      armed = undefined;
-      void pay(method);
-    };
-    const nodes = Object.entries(METHODS).map(([code, text]) => button(text, choose(code), 'close-method'));
-    nodes.forEach(n => { n.disabled = busy || pending > 0; });
-    return el('div', { className: 'close-methods' }, ...nodes,
-      button('Vazgeç', () => { armed = undefined; render(); }, 'secondary close-cancel'));
+    const popup = closePopup(open);
+    if (popup) grid.append(popup);
   }
 
   function closeAll(open) {
     const sum = total({ items: open.flatMap(x => x.order.items) });
-    if (armed?.code !== 'all' || armed.sum !== sum) {
-      const node = button('Tüm masaları kapat', () => { armed = { code: 'all', sum }; armedAt = Date.now(); render(); }, 'secondary close-all');
-      node.disabled = busy || pending > 0;
-      return node;
-    }
-    return el('div', { className: 'close-all-box' },
-      el('p', { textContent: `${open.length} masa, ${money(sum)}. Hepsi nasıl ödendi?` }),
-      payChoices(method => act(async () => {
-        let closed = 0;
-        let paid = 0;
-        try {
-          for (const { order } of open) {
-            const items = order.items.map(i => ({ menu_id: i.menu_id, price: i.price, qty: i.qty }));
-            await api('adisyon_pay', { p_order: order.id, p_items: items, p_payer: '', p_method: method });
-            closed++;
-            paid += Math.round(total(order) * 100);
-          }
-        } catch (error) {
-          throw new Error(`${closed} masa kapatıldı (${money(paid / 100)}), kalanlar açık. ${error.message}`);
+    const node = button('Tüm masaları kapat', () => { armed = { code: 'all', sum }; armedAt = Date.now(); render(); }, 'secondary close-all');
+    node.disabled = busy || pending > 0;
+    return node;
+  }
+
+  // Hızlı kapatma: ekranın ortasında küçük pencerede ödeme şekli sorulur.
+  function closePopup(open) {
+    if (!armed || role !== 'owner') return;
+    const all = armed.code === 'all';
+    const list = all ? open : open.filter(x => x.t.code === armed.code);
+    const sum = total({ items: list.flatMap(x => x.order.items) });
+    // Tutar değiştiyse eski pencere kapanır.
+    if (!list.length || sum !== armed.sum) { armed = undefined; return; }
+    const pay = method => act(async () => {
+      let closed = 0;
+      let paid = 0;
+      try {
+        for (const { order } of list) {
+          const items = order.items.map(i => ({ menu_id: i.menu_id, price: i.price, qty: i.qty }));
+          await api('adisyon_pay', { p_order: order.id, p_items: items, p_payer: '', p_method: method });
+          closed++;
+          paid += Math.round(total(order) * 100);
         }
-        say(`${closed} masa kapatıldı (${METHODS[method]}).`);
-      })));
+      } catch (error) {
+        if (!all) throw error;
+        throw new Error(`${closed} masa kapatıldı (${money(paid / 100)}), kalanlar açık. ${error.message}`);
+      }
+      say(all ? `${closed} masa kapatıldı (${METHODS[method]}).` : `${list[0].t.name}: ${money(sum)} alındı (${METHODS[method]}).`);
+    });
+    const nodes = Object.entries(METHODS).map(([code, text]) => button(text, () => {
+      if (Date.now() - armedAt < 500) return; // çift dokunuş seçim sayılmaz
+      armed = undefined;
+      void pay(code);
+    }, 'close-method'));
+    nodes.forEach(n => { n.disabled = busy || pending > 0; });
+    const box = el('div', { className: 'close-popup' },
+      el('h3', { textContent: all ? `${list.length} masa` : list[0].t.name }),
+      el('strong', { textContent: money(sum) }),
+      el('p', { textContent: all ? 'Hepsi nasıl ödendi?' : 'Nasıl ödendi?' }),
+      ...nodes, button('Vazgeç', () => { armed = undefined; render(); }, 'secondary close-cancel'));
+    box.setAttribute('role', 'dialog');
+    return el('div', { className: 'close-overlay' }, box);
   }
 
   function renderDetail() {
