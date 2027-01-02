@@ -49,7 +49,8 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
   history.append(el('label', {}, 'Gün', day), records);
   const views = el('div', { className: 'tabs views' });
   let showingHistory = false;
-  root.replaceChildren(el('h2', { textContent: 'Adisyon' }), ...(role === 'owner' ? [views] : []), status, grid, detail, history);
+  const dayTotal = role === 'owner' ? totalButton() : undefined;
+  root.replaceChildren(el('h2', { textContent: 'Adisyon' }), ...(role === 'owner' ? [views, dayTotal.panel] : []), status, grid, detail, history);
 
   async function loadHistory() {
     const asked = day.value;
@@ -57,21 +58,19 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
     try {
       const rows = await api('adisyon_history', { p_day: asked });
       if (asked !== day.value) return;
-      const sum = total({ items: rows.map(x => ({ price: x.total, qty: 1 })) });
       records.replaceChildren(
         el('ul', { className: 'history' }, ...(rows.length ? rows.map(x => el('li', { className: 'reward-row' },
           el('span', { className: 'line-name', textContent: TABLES.find(t => t.code === x.table)?.name || x.table },
             el('small', { textContent: [new Date(x.closed_at).toLocaleTimeString('tr-TR', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit' }), METHODS[x.method], x.payer].filter(Boolean).join(' · ') })),
-          el('strong', { textContent: money(x.total) }))) : [el('li', { className: 'muted', textContent: 'Bu gün kapatılan hesap yok.' })])),
-        totalButton(sum));
+          el('strong', { textContent: money(x.total) }))) : [el('li', { className: 'muted', textContent: 'Bu gün kapatılan hesap yok.' })])));
     } catch (error) {
       records.replaceChildren(el('p', { className: 'notice', textContent: error.message }));
       onError(error);
     }
   }
-  day.onchange = () => { if (day.value) void loadHistory(); };
+  day.onchange = () => { dayTotal.hide(); if (day.value) void loadHistory(); };
   // Toplam yalnızca PIN girilince görünür. PIN sunucuda saklanır ve orada denetlenir.
-  function totalButton(sum) {
+  function totalButton() {
     const label = el('span', { textContent: 'Günün toplamı' });
     const amount = el('strong', { hidden: true });
     const node = el('button', { type: 'button', className: 'secondary day-total' }, label, amount);
@@ -101,6 +100,9 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
               first.input.value = '';
               return tell(result === 'locked' ? 'Çok fazla yanlış deneme. 5 dakika sonra tekrar deneyin.' : 'PIN yanlış.');
             }
+            // Kapatılan hesaplar ekranında seçili günün, masalarda bugünün toplamı.
+            const rows = await api('adisyon_history', { p_day: showingHistory ? day.value : today() });
+            const sum = total({ items: rows.map(x => ({ price: x.total, qty: 1 })) });
             hide();
             amount.textContent = money(sum);
             amount.hidden = false;
@@ -111,7 +113,7 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
         first.input.focus();
       } catch (error) { tell(error.message); onError(error); }
     };
-    return el('div', {}, node, form, note);
+    return { node, panel: el('div', {}, form, note), hide };
   }
 
   const say = (message = '') => { status.hidden = !message; status.textContent = message; };
@@ -405,10 +407,11 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
   let category;
   function render() {
     const tab = (textContent, past) => button(textContent, () => {
-      showingHistory = past; table = undefined; asking = undefined; closing = false; armed = undefined; say(); render();
+      dayTotal.hide(); showingHistory = past; table = undefined; asking = undefined; closing = false; armed = undefined; say(); render();
       if (past) { day.value = today(); void loadHistory(); }
     }, past === showingHistory ? '' : 'secondary');
-    views.replaceChildren(tab('Masalar', false), tab('Kapatılan hesaplar', true));
+    views.replaceChildren(tab('Masalar', false), tab('Kapatılan hesaplar', true), ...(dayTotal ? [dayTotal.node] : []));
+    if (table) dayTotal?.hide();
     // Masa açıkken üstteki düğmeler gizlenir; geri dönmek için Geri düğmesi yeterli.
     views.hidden = Boolean(table);
     history.hidden = !showingHistory;
