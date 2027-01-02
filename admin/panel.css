@@ -404,7 +404,7 @@ button.pay { background: #1f6b45; border-color: #1f6b45; color: #fff; }
 
 /* Veresiye. */
 .credit { flex-basis: 100%; }
-.credit-toggle { width: 100%; min-height: 56px; font-size: 1.1rem; }
+.credit-toggle { width: auto; min-height: 44px; padding: 0 18px; }
 button.credit-toggle.chosen { background: #8a4b08; border-color: #8a4b08; color: #fff; }
 .credit-fields { display: grid; gap: 10px; margin-top: 10px; padding: 12px; border: 2px solid #8a4b08; border-radius: 10px; }
 .credit-fields[hidden] { display: none; }

@@ -468,11 +468,11 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
     const rest = el('p', { className: 'muted' });
     const fields = el('div', { className: 'credit-fields', hidden: true },
       el('label', {}, 'Veresiye kime ait?', debtor), names, el('label', {}, 'Veresiye tutarı (₺)', debt), rest);
-    const toggle = button('Veresiye yaz', () => {
+    const toggle = button('Veresiye', () => {
       onCredit = !onCredit;
       fields.hidden = !onCredit;
       toggle.classList.toggle('chosen', onCredit);
-      toggle.textContent = onCredit ? 'Veresiyeden vazgeç' : 'Veresiye yaz';
+      toggle.setAttribute('aria-pressed', String(onCredit));
       typedAmount = false;
       update();
       if (onCredit) debtor.focus();
