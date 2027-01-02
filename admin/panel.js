@@ -1,4 +1,4 @@
-import { mountAdisyon } from './adisyon.js?v=32';
+import { mountAdisyon } from './adisyon.js?v=33';
 
 const main = document.querySelector('main');
 const signin = document.querySelector('.signin');
@@ -156,6 +156,34 @@ function showSignin(message = '') {
 
 const onAdisyonError = error => { if (error.status === 401) showSignin(error.message); };
 
+// Personel, Supabase hesabı olmadan "personel" adı ve PIN ile girer; anahtarı bu cihazda saklanır.
+const staffKey = 'soylu_staff_token';
+const readStaff = () => localStorage.getItem(staffKey);
+
+async function staffRpc(name, fields) {
+  const { response, data } = await post(`/rest/v1/rpc/${name}`, fields);
+  if (response.ok) return data;
+  if (data?.code === 'P0001' && data.message.startsWith('Personel oturumu')) {
+    localStorage.removeItem(staffKey);
+    throw failure(data.message, 401);
+  }
+  throw failure(data?.code === 'P0001' ? data.message : 'Adisyon işlemi yapılamadı. Tekrar deneyin.', response.status);
+}
+
+const staffApi = (action, fields = {}) =>
+  staffRpc(action.replace('adisyon_', 'adisyon_staff_'), { ...fields, p_token: readStaff() });
+
+async function staffLogin(pin) {
+  const result = await staffRpc('adisyon_staff_login', { p_pin: pin });
+  if (result.durum === 'ok') {
+    localStorage.removeItem(sessionKey);
+    localStorage.setItem(staffKey, result.token);
+    return;
+  }
+  throw failure(result.durum === 'locked' ? 'Çok fazla yanlış deneme. 5 dakika sonra tekrar deneyin.'
+    : result.durum === 'unset' ? 'Personel PIN’i henüz belirlenmedi.' : 'PIN yanlış.', 400);
+}
+
 // Personel yalnızca adisyonu görür.
 function showStaff() {
   const view = document.createElement('div');
@@ -166,12 +194,18 @@ function showStaff() {
   logout.type = 'button';
   logout.className = 'secondary';
   logout.textContent = 'Çıkış';
-  logout.addEventListener('click', async () => { await api('logout'); showSignin('Oturum kapatıldı.'); });
+  logout.addEventListener('click', async () => {
+    if (readStaff()) {
+      await staffRpc('adisyon_staff_logout', { p_token: readStaff() }).catch(() => {});
+      localStorage.removeItem(staffKey);
+    } else await api('logout');
+    showSignin('Oturum kapatıldı.');
+  });
   view.append(section, logout);
   signin.hidden = true;
   workspace = view;
   main.append(view);
-  mountAdisyon(section, { api, role: 'staff', onError: onAdisyonError });
+  mountAdisyon(section, { api: readStaff() ? staffApi : api, role: 'staff', onError: onAdisyonError });
 }
 
 async function openPanel() {
@@ -700,11 +734,15 @@ loginForm.addEventListener('submit', async event => {
   loginFields.disabled = true;
   showStatus(loginStatus, 'Yönetici girişi doğrulanıyor…');
   try {
-    // "personel" gibi kullanıcı adı yazılırsa kafenin adresine tamamlanır.
     const typed = values.get('email').trim();
-    const email = typed.includes('@') ? typed : `${typed.toLocaleLowerCase('en-US').replace(/ı/g, 'i')}@soylukafe.com`;
-    await api('login', { email, password: values.get('password') });
-    await openPanel();
+    if (typed.toLocaleLowerCase('tr-TR') === 'personel') {
+      await staffLogin(values.get('password'));
+      showStaff();
+    } else {
+      await api('login', { email: typed, password: values.get('password') });
+      localStorage.removeItem(staffKey);
+      await openPanel();
+    }
     loginForm.reset();
   } catch (error) {
     loginForm.elements.password.value = '';
@@ -714,7 +752,9 @@ loginForm.addEventListener('submit', async event => {
   }
 });
 
-if (!readSession()) {
+if (readStaff()) {
+  showStaff();
+} else if (!readSession()) {
   showSignin();
 } else {
   try {

@@ -499,6 +499,27 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
     };
     root.append(el('details', {}, el('summary', { textContent: 'Menü ve fiyat düzenle' }), form));
 
+    // Personel "personel" adı ve bu PIN ile girer. PIN değişince eski girişler kapanır.
+    const staff = el('form', { className: 'announcement-form' });
+    staff.innerHTML = `
+      <div class="field"><label>Yeni personel PIN’i (6 rakam)<input name="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="new-password" required></label></div>
+      <div class="field"><label>PIN tekrar<input name="again" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="new-password" required></label></div>
+      <button type="submit">Personel PIN’ini kaydet</button>
+      <p class="notice" role="status" hidden></p>`;
+    const staffNote = staff.querySelector('p');
+    const staffSay = text => { staffNote.textContent = text; staffNote.hidden = false; };
+    staff.onsubmit = async event => {
+      event.preventDefault();
+      const { pin, again } = staff.elements;
+      if (pin.value !== again.value) return staffSay('İki PIN aynı değil.');
+      try {
+        await api('adisyon_staff_set_pin', { p_pin: pin.value });
+        staff.reset();
+        staffSay('Kaydedildi. Personel, kullanıcı adı "personel" ve bu PIN ile girebilir.');
+      } catch (error) { staffSay(error.message); onError(error); }
+    };
+    root.append(el('details', {}, el('summary', { textContent: 'Personel PIN’i belirle' }), staff));
+
     // Üye, puan, menü ve satış kayıtlarının bir kopyasını cihaza indirir. PIN ister.
     const backup = el('form', { className: 'announcement-form' });
     backup.innerHTML = `
