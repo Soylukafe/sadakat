@@ -50,13 +50,25 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
           el('span', { className: 'line-name', textContent: TABLES.find(t => t.code === x.table)?.name || x.table },
             el('small', { textContent: [new Date(x.closed_at).toLocaleTimeString('tr-TR', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit' }), x.payer].filter(Boolean).join(' · ') })),
           el('strong', { textContent: money(x.total) }))) : [el('li', { className: 'muted', textContent: 'Bu gün kapatılan hesap yok.' })])),
-        el('div', { className: 'day-total' }, el('span', { textContent: 'Günün toplamı' }), el('strong', { textContent: money(sum) })));
+        totalButton(sum));
     } catch (error) {
       records.replaceChildren(el('p', { className: 'notice', textContent: error.message }));
       onError(error);
     }
   }
   day.onchange = () => { if (day.value) void loadHistory(); };
+  // Toplam yalnızca düğmeye basılınca görünür.
+  function totalButton(sum) {
+    const label = el('span', { textContent: 'Günün toplamı' });
+    const amount = el('strong', { textContent: money(sum), hidden: true });
+    const node = el('button', { type: 'button', className: 'secondary day-total' }, label, amount);
+    node.setAttribute('aria-expanded', 'false');
+    node.onclick = () => {
+      amount.hidden = !amount.hidden;
+      node.setAttribute('aria-expanded', String(!amount.hidden));
+    };
+    return node;
+  }
 
   const say = (message = '') => { status.hidden = !message; status.textContent = message; };
   const orderFor = code => state.orders.find(o => o.table === code);
