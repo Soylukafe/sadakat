@@ -3,6 +3,23 @@ const TABLES = [
   ...Array.from({ length: 9 }, (_, i) => ({ code: `ic-${i + 1}`, name: `İç ${i + 1}` })),
   ...Array.from({ length: 7 }, (_, i) => ({ code: `dis-${i + 1}`, name: `Dış ${i + 1}` })),
 ];
+// Ürün adına göre tür; ilk eşleşen kazanır, hiçbiri değilse "Tabak Yemekler".
+const GROUPS = [
+  ['Ekmek Arası', /ekmek|döner|patso|tantuni|dürüm|tost|sandviç|burger/],
+  ['Tabak Yemekler', null],
+  ['Atıştırmalık ve Çorba', /çorba|patates|cips|salata/],
+];
+const groupOf = name => {
+  const text = name.toLocaleLowerCase('tr-TR');
+  return (GROUPS.find(([, match]) => match?.test(text)) ?? GROUPS[1])[0];
+};
+
+function section(title, items) {
+  const node = el('section', {}, el('h4', { textContent: title }), el('div', { className: 'products' }, ...items));
+  node.dataset.tur = title;
+  return node;
+}
+
 const METHODS = { nakit: 'Nakit', kredi: 'Kredi kartı' };
 const total = order => (order?.items || []).reduce((sum, i) => sum + Math.round(i.price * 100) * i.qty, 0) / 100;
 
@@ -238,14 +255,24 @@ export function mountAdisyon(root, { api, role, loadMembers, addPoints, onError 
     if (!names.includes(category)) category = names.includes('Sıcak İçecekler') ? 'Sıcak İçecekler' : names[0];
     const tabs = el('div', { className: 'tabs' }, ...names.map(name =>
       button(name, () => { category = name; render(); }, name === category ? '' : 'secondary')));
-    const products = el('div', { className: 'products' }, ...state.menu.filter(m => m.category === category).map(m => {
+    // Çorbalar her zaman en sonda.
+    const soup = m => Number(m.name.toLocaleLowerCase('tr-TR').includes('çorba'));
+    const shown = state.menu.filter(m => m.category === category).sort((a, b) => soup(a) - soup(b));
+    const tiles = shown.map(m => {
       const count = (order?.items || []).filter(i => i.menu_id === m.id).reduce((n, i) => n + i.qty, 0);
       const node = button('', () => change({ menu_id: m.id, name: m.name, price: m.price }, 1),
         count ? 'secondary chosen' : 'secondary');
       node.append(el('span', { textContent: m.name }), el('small', { textContent: money(m.price) }));
       if (count) node.append(el('b', { textContent: count }));
       return node;
-    }));
+    });
+    // Aynı türdeki ürünler yan yana sütunlarda, yukarıdan aşağı dizilir.
+    const columns = GROUPS.map(([title]) => [title, tiles.filter((_, i) => groupOf(shown[i].name) === title)])
+      .filter(([, items]) => items.length);
+    const products = columns.length > 1
+      ? el('div', { className: 'product-groups' }, ...columns.map(([title, items]) =>
+        section(title, items)))
+      : el('div', { className: 'products' }, ...tiles);
 
     const head = el('div', { className: 'order-head' },
       button('← Geri', () => { table = undefined; asking = undefined; say(); render(); }),
